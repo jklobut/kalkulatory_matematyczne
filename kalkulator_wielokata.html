@@ -1,0 +1,2813 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kalkulator wielokąta (3–20 wierzchołków)</title>
+  <style>
+    /* =========================================================
+       ZMIENNE KOLORYSTYCZNE I TYPOGRAFIA (100% OFFLINE)
+       ========================================================= */
+    :root {
+      --bg-page: #f4f6fb;
+      --bg-card: #ffffff;
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --border-soft: #e2e8f0;
+
+      /* Kolory dydaktyczne */
+      --blue: #2563eb;
+      --blue-hover: #1d4ed8;
+      --blue-bg: #eff6ff;
+      --blue-border: #bfdbfe;
+      --blue-dark: #1e3a8a;
+
+      --green: #16a34a;
+      --green-bg: #dcfce7;
+      --green-border: #86efac;
+      --green-dark: #14532d;
+
+      --amber: #d97706;
+      --amber-bg: #fef3c7;
+      --amber-border: #fcd34d;
+      --amber-dark: #92400e;
+
+      --purple: #7c3aed;
+      --purple-bg: #f3e8ff;
+      --purple-border: #d8b4fe;
+      --purple-dark: #4c1d95;
+
+      --teal: #0d9488;
+      --teal-bg: #ccfbf1;
+      --teal-border: #5eead4;
+      --teal-dark: #115e59;
+
+      --red: #dc2626;
+      --red-bg: #fef2f2;
+      --red-border: #fca5a5;
+      --red-dark: #991b1b;
+
+      /* Kartka w kratkę z zeszytu */
+      --paper-bg: #fffef9;
+      --paper-grid: #cfe2f3;
+      --paper-margin: #fca5a5;
+      --grid-step: 26px;
+
+      --radius-lg: 16px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+      --shadow-sm: 0 2px 6px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.08);
+      --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, "Cascadia Mono", "Segoe UI Mono", Consolas, "Courier New", monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      line-height: 1.5;
+      min-height: 100vh;
+      padding: 20px 16px 48px;
+    }
+
+    /* =========================================================
+       UKŁAD GŁÓWNY, NAWIGACJA I NAGŁÓWEK
+       ========================================================= */
+    .app-wrapper {
+      max-width: 1240px;
+      margin: 0 auto;
+    }
+
+    .top-nav-bar {
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+      margin-bottom: 12px;
+    }
+
+    .btn-back-menu {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 8px 15px;
+      border-radius: 10px;
+      background: #ffffff;
+      color: #1e293b;
+      border: 1.5px solid #cbd5e1;
+      text-decoration: none;
+      font-size: 0.88rem;
+      font-weight: 700;
+      box-shadow: var(--shadow-sm);
+      transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.15s ease;
+    }
+
+    .btn-back-menu:hover,
+    .btn-back-menu:focus-visible {
+      background: var(--blue-bg);
+      border-color: var(--blue);
+      color: var(--blue);
+      transform: translateY(-1px);
+      outline: none;
+    }
+
+    .app-header {
+      text-align: center;
+      margin-bottom: 24px;
+    }
+
+    .app-title-row {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      margin-bottom: 6px;
+    }
+
+    .app-logo {
+      width: 48px;
+      height: 48px;
+      background: linear-gradient(135deg, #2563eb, #7c3aed);
+      border-radius: 13px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: #ffffff;
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.28);
+      flex-shrink: 0;
+    }
+
+    .app-header h1 {
+      font-size: clamp(1.35rem, 3vw, 1.95rem);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--text-main);
+    }
+
+    .app-subtitle {
+      color: var(--text-muted);
+      font-size: 0.96rem;
+      max-width: 800px;
+      margin: 0 auto;
+    }
+
+    .main-grid {
+      display: grid;
+      grid-template-columns: 385px 1fr;
+      gap: 22px;
+      align-items: start;
+      margin-bottom: 22px;
+    }
+
+    @media (max-width: 1000px) {
+      .main-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* =========================================================
+       KARTY (PANELE)
+       ========================================================= */
+    .card {
+      background: var(--bg-card);
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--border-soft);
+      box-shadow: var(--shadow-md);
+      padding: 20px;
+    }
+
+    .card-title {
+      font-size: 1.04rem;
+      font-weight: 700;
+      margin-bottom: 14px;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    /* =========================================================
+       LEWY PANEL: LICZBA WIERZCHOŁKÓW I POLA BOKÓW
+       ========================================================= */
+    .n-selector-box {
+      background: #f8fafc;
+      border: 1.5px solid var(--border-soft);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      margin-bottom: 14px;
+    }
+
+    .n-top-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .n-label-wrap {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .n-label-main {
+      font-size: 0.9rem;
+      font-weight: 800;
+      color: var(--text-main);
+    }
+
+    .n-poly-name {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--blue);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .n-stepper {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn-step-n {
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      border: 1.5px solid #cbd5e1;
+      background: #ffffff;
+      color: var(--text-main);
+      font-size: 1.2rem;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.15s ease;
+    }
+
+    .btn-step-n:hover:not(:disabled) {
+      background: var(--blue-bg);
+      border-color: var(--blue);
+      color: var(--blue);
+    }
+
+    .btn-step-n:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .n-badge-val {
+      min-width: 44px;
+      height: 34px;
+      padding: 0 8px;
+      border-radius: 8px;
+      background: var(--blue);
+      color: #ffffff;
+      font-family: var(--font-mono);
+      font-size: 1.08rem;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .n-slider {
+      width: 100%;
+      accent-color: var(--blue);
+      cursor: pointer;
+      margin-bottom: 10px;
+    }
+
+    .quick-n-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      justify-content: space-between;
+    }
+
+    .btn-quick-n {
+      flex: 1;
+      min-width: 36px;
+      padding: 5px 4px;
+      border-radius: 7px;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      text-align: center;
+    }
+
+    .btn-quick-n:hover {
+      border-color: var(--blue);
+      color: var(--blue);
+    }
+
+    .btn-quick-n.is-active {
+      background: var(--blue-bg);
+      border-color: var(--blue);
+      color: var(--blue-dark);
+    }
+
+    /* Dynamiczna lista pól długości boków */
+    .sides-scroll-area {
+      max-height: 295px;
+      overflow-y: auto;
+      padding-right: 4px;
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    @media (max-width: 440px) {
+      .sides-scroll-area {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .side-field {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 7px 9px;
+      background: #f8fafc;
+      border: 1.5px solid var(--border-soft);
+      border-left: 4px solid var(--side-color, var(--blue));
+      border-radius: var(--radius-sm);
+      transition: border-color 0.15s, background-color 0.15s;
+    }
+
+    .side-field:focus-within {
+      background: #ffffff;
+      border-color: var(--blue);
+    }
+
+    .side-field-meta {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.15;
+    }
+
+    .side-letter {
+      font-family: var(--font-mono);
+      font-size: 0.92rem;
+      font-weight: 800;
+      color: var(--side-color, var(--blue-dark));
+    }
+
+    .side-edge {
+      font-size: 0.68rem;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .side-input {
+      width: 78px;
+      padding: 5px 7px;
+      text-align: right;
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 0.98rem;
+      font-weight: 800;
+      color: var(--text-main);
+      background: #ffffff;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 6px;
+      transition: border-color 0.15s, background-color 0.15s;
+    }
+
+    .side-input:focus {
+      outline: none;
+      border-color: var(--blue);
+    }
+
+    .side-input.is-invalid {
+      border-color: var(--red) !important;
+      background: var(--red-bg) !important;
+    }
+
+    .unit-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 12px;
+      background: #f8fafc;
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-sm);
+      margin-bottom: 12px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .unit-select {
+      padding: 5px 9px;
+      border-radius: var(--radius-sm);
+      border: 1.5px solid #cbd5e1;
+      background: #ffffff;
+      font-family: var(--font-sans);
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--text-main);
+      cursor: pointer;
+    }
+
+    .action-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .action-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 10px 12px;
+      border-radius: var(--radius-md);
+      font-size: 0.88rem;
+      font-weight: 700;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: all 0.15s ease;
+      font-family: var(--font-sans);
+      white-space: nowrap;
+    }
+
+    .btn-primary {
+      background: var(--blue);
+      color: #ffffff;
+      flex: 1;
+      box-shadow: 0 3px 8px rgba(37, 99, 235, 0.24);
+    }
+
+    .btn-primary:hover {
+      background: var(--blue-hover);
+    }
+
+    .btn-secondary {
+      background: #f8fafc;
+      color: var(--text-main);
+      border-color: #cbd5e1;
+      flex: 1;
+    }
+
+    .btn-secondary:hover {
+      background: #f1f5f9;
+      border-color: #94a3b8;
+    }
+
+    .error-box {
+      display: none;
+      background: var(--red-bg);
+      border: 1.5px solid var(--red-border);
+      border-left: 5px solid var(--red);
+      color: var(--red-dark);
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      font-size: 0.85rem;
+      margin-bottom: 12px;
+      line-height: 1.5;
+    }
+
+    .error-box.visible {
+      display: block;
+    }
+
+    .options-box {
+      border-top: 1px solid var(--border-soft);
+      padding-top: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .toggle-label {
+      display: flex;
+      align-items: flex-start;
+      gap: 9px;
+      font-size: 0.85rem;
+      color: var(--text-main);
+      cursor: pointer;
+      user-select: none;
+      line-height: 1.35;
+    }
+
+    .toggle-label input[type="checkbox"] {
+      width: 17px;
+      height: 17px;
+      margin-top: 1px;
+      accent-color: var(--blue);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    /* =========================================================
+       PRAWY PANEL: KARTKA W KRATKĘ (SVG), ANIMACJA I STEROWANIE
+       ========================================================= */
+    .viz-top-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .badges-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .stage-badge {
+      display: inline-flex;
+      align-items: center;
+      font-weight: 800;
+      font-size: 0.77rem;
+      padding: 4px 11px;
+      border-radius: 999px;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      border: 1px solid transparent;
+    }
+
+    .stage-prep { background: var(--blue-bg); color: var(--blue-dark); border-color: var(--blue-border); }
+    .stage-draw { background: var(--teal-bg); color: var(--teal-dark); border-color: var(--teal-border); }
+    .stage-done { background: var(--green-bg); color: var(--green-dark); border-color: var(--green-border); }
+    .stage-err { background: var(--red-bg); color: var(--red-dark); border-color: var(--red-border); }
+
+    .step-counter {
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      background: #f8fafc;
+      border: 1px solid var(--border-soft);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .timer-pill {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 0.82rem;
+      font-weight: 800;
+      color: var(--purple-dark);
+      background: var(--purple-bg);
+      border: 1px solid var(--purple-border);
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 7px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 14px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #2563eb, #0d9488, #7c3aed, #16a34a);
+      border-radius: 999px;
+      transition: width 0.1s linear;
+    }
+
+    /* Kartka w kratkę z zeszytu */
+    .notebook-shell {
+      position: relative;
+      background-color: var(--paper-bg);
+      background-image:
+        linear-gradient(to right, var(--paper-grid) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--paper-grid) 1px, transparent 1px);
+      background-size: var(--grid-step) var(--grid-step);
+      border: 1px solid #cbd5e1;
+      border-radius: var(--radius-md);
+      box-shadow: inset 0 1px 4px rgba(15, 23, 42, 0.05), var(--shadow-sm);
+      overflow: hidden;
+      padding: 10px 14px 10px 38px;
+      margin-bottom: 12px;
+      min-height: 390px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .notebook-shell.no-grid {
+      background-image: none;
+    }
+
+    .notebook-shell::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 26px;
+      width: 2px;
+      background-color: var(--paper-margin);
+      opacity: 0.72;
+      pointer-events: none;
+    }
+
+    .polygon-svg {
+      width: 100%;
+      height: auto;
+      max-height: 450px;
+      display: block;
+      user-select: none;
+      touch-action: none;
+    }
+
+    /* Uchwyty wierzchołków (przeciąganie myszką i dotykiem) */
+    .vertex-handle {
+      cursor: grab;
+      touch-action: none;
+    }
+
+    .vertex-handle:hover .vertex-halo,
+    .vertex-handle.is-dragging .vertex-halo {
+      opacity: 0.34;
+      transform: scale(1.25);
+    }
+
+    .vertex-handle.is-dragging {
+      cursor: grabbing;
+    }
+
+    .vertex-halo {
+      opacity: 0.15;
+      transform-box: fill-box;
+      transform-origin: center;
+      transition: opacity 0.15s ease, transform 0.15s ease;
+    }
+
+    /* Pasek wskazówki interaktywnej pod kartką */
+    .drag-hint-bar {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      background: var(--blue-bg);
+      border: 1px solid var(--blue-border);
+      color: var(--blue-dark);
+      border-radius: var(--radius-sm);
+      padding: 8px 12px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      margin-bottom: 14px;
+      text-align: center;
+    }
+
+    .drag-hint-bar.is-active-drag {
+      background: var(--purple-bg);
+      border-color: var(--purple-border);
+      color: var(--purple-dark);
+    }
+
+    /* Komunikat w obszarze rysowania dla nieistniejącego wielokąta */
+    .invalid-canvas-msg {
+      background: rgba(255, 255, 255, 0.96);
+      border: 2px dashed var(--red-border);
+      border-radius: var(--radius-md);
+      padding: 24px 20px;
+      max-width: 500px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .invalid-canvas-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      background: var(--red-bg);
+      color: var(--red);
+      font-size: 1.5rem;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 2px solid var(--red-border);
+    }
+
+    .invalid-canvas-title {
+      font-size: 1.06rem;
+      font-weight: 800;
+      color: var(--red-dark);
+    }
+
+    .invalid-canvas-desc {
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      line-height: 1.55;
+    }
+
+    /* =========================================================
+       KARTA WYJAŚNIENIA DYDAKTYCZNEGO
+       ========================================================= */
+    .explanation-card {
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-left: 5px solid var(--blue);
+      border-radius: var(--radius-md);
+      padding: 15px 18px;
+      margin-bottom: 16px;
+      min-height: 94px;
+      transition: border-left-color 0.2s ease, background-color 0.2s ease;
+    }
+
+    .explanation-card.theme-draw {
+      background: #f0fdfa;
+      border-color: #99f6e4;
+      border-left-color: var(--teal);
+    }
+
+    .explanation-card.theme-done {
+      background: #f0fdf4;
+      border-color: #bbf7d0;
+      border-left-color: var(--green);
+    }
+
+    .explanation-card.theme-err {
+      background: var(--red-bg);
+      border-color: var(--red-border);
+      border-left-color: var(--red);
+    }
+
+    .explanation-title {
+      font-size: 0.85rem;
+      font-weight: 800;
+      color: var(--blue);
+      margin-bottom: 5px;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .explanation-card.theme-draw .explanation-title { color: var(--teal-dark); }
+    .explanation-card.theme-done .explanation-title { color: var(--green-dark); }
+    .explanation-card.theme-err .explanation-title { color: var(--red-dark); }
+
+    .explanation-body {
+      font-size: 0.96rem;
+      color: var(--text-main);
+      line-height: 1.6;
+    }
+
+    .chip {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 6px;
+      font-size: 0.95em;
+    }
+
+    .chip-blue { background: var(--blue-bg); color: var(--blue-dark); }
+    .chip-teal { background: var(--teal-bg); color: var(--teal-dark); }
+    .chip-purple { background: var(--purple-bg); color: var(--purple-dark); }
+    .chip-green { background: var(--green-bg); color: var(--green-dark); }
+    .chip-amber { background: var(--amber-bg); color: var(--amber-dark); }
+
+    /* =========================================================
+       STEROWANIE KROKAMI I TEMPO ANIMACJI
+       ========================================================= */
+    .controls-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: center;
+      margin-bottom: 14px;
+    }
+
+    .btn-ctrl {
+      padding: 10px 13px;
+      border-radius: var(--radius-md);
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: var(--text-main);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+      font-family: var(--font-sans);
+    }
+
+    .btn-ctrl:hover:not(:disabled) {
+      background: #f1f5f9;
+      border-color: #94a3b8;
+      transform: translateY(-1px);
+    }
+
+    .btn-ctrl:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .btn-ctrl-primary {
+      background: var(--blue);
+      color: #ffffff;
+      border-color: var(--blue);
+    }
+
+    .btn-ctrl-primary:hover:not(:disabled) {
+      background: var(--blue-hover);
+      border-color: var(--blue-hover);
+    }
+
+    .btn-ctrl-play {
+      background: #0f766e;
+      color: #ffffff;
+      border-color: #0f766e;
+      min-width: 122px;
+    }
+
+    .btn-ctrl-play:hover:not(:disabled) {
+      background: #115e59;
+      border-color: #115e59;
+    }
+
+    .btn-ctrl-play.is-playing {
+      background: var(--amber);
+      border-color: var(--amber);
+    }
+
+    .btn-ctrl-play.is-playing:hover:not(:disabled) {
+      background: #b45309;
+      border-color: #b45309;
+    }
+
+    .speed-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 14px;
+      background: #f8fafc;
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-sm);
+    }
+
+    .speed-select-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .speed-select {
+      padding: 5px 10px;
+      border-radius: var(--radius-sm);
+      border: 1.5px solid #cbd5e1;
+      background: #ffffff;
+      font-family: var(--font-sans);
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--text-main);
+      cursor: pointer;
+    }
+
+    .shortcuts-hint {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .kbd {
+      display: inline-block;
+      padding: 1px 5px;
+      border: 1px solid #cbd5e1;
+      border-radius: 4px;
+      background: #ffffff;
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: #334155;
+    }
+
+    /* =========================================================
+       DOLNA SEKCJA: PODSUMOWANIE, TABELA I ŚCIĄGAWKA
+       ========================================================= */
+    .bottom-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .summary-card {
+      border-top: 4px solid var(--green);
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+
+    .summary-tile {
+      background: #f8fafc;
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-md);
+      padding: 13px 15px;
+    }
+
+    .summary-tile-label {
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    .summary-tile-value {
+      font-size: 1.06rem;
+      font-weight: 800;
+      color: var(--text-main);
+      line-height: 1.45;
+    }
+
+    .summary-tile-value.mono {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .summary-tile-sub {
+      font-size: 0.79rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-top: 4px;
+      line-height: 1.4;
+    }
+
+    .type-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 11px;
+      border-radius: 999px;
+      font-size: 0.88rem;
+      font-weight: 800;
+    }
+
+    .pill-blue { background: var(--blue-bg); color: var(--blue-dark); border: 1px solid var(--blue-border); }
+    .pill-green { background: var(--green-bg); color: var(--green-dark); border: 1px solid var(--green-border); }
+    .pill-amber { background: var(--amber-bg); color: var(--amber-dark); border: 1px solid var(--amber-border); }
+    .pill-purple { background: var(--purple-bg); color: var(--purple-dark); border: 1px solid var(--purple-border); }
+
+    /* Tabela wszystkich boków i kątów */
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-md);
+    }
+
+    .poly-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+      text-align: left;
+    }
+
+    .poly-table th {
+      background: #f1f5f9;
+      color: var(--text-muted);
+      font-size: 0.76rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 9px 12px;
+      border-bottom: 1.5px solid var(--border-soft);
+    }
+
+    .poly-table td {
+      padding: 8px 12px;
+      border-bottom: 1px solid var(--border-soft);
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-weight: 700;
+    }
+
+    .poly-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    .poly-table tr:nth-child(even) td {
+      background: #fafbfc;
+    }
+
+    .badge-reflex {
+      display: inline-block;
+      background: var(--amber-bg);
+      color: var(--amber-dark);
+      border: 1px solid var(--amber-border);
+      border-radius: 999px;
+      padding: 1px 7px;
+      font-family: var(--font-sans);
+      font-size: 0.72rem;
+      font-weight: 800;
+      margin-left: 6px;
+    }
+
+    /* Ściągawka (<details>) */
+    .edu-details {
+      background: #f8fafc;
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+    }
+
+    .edu-details summary {
+      padding: 13px 16px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--text-main);
+      cursor: pointer;
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      user-select: none;
+      transition: background-color 0.15s;
+    }
+
+    .edu-details summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .edu-details summary:hover {
+      background: #f1f5f9;
+    }
+
+    .edu-details summary::after {
+      content: "▾";
+      font-size: 1.1rem;
+      color: var(--text-muted);
+      transition: transform 0.2s ease;
+    }
+
+    .edu-details[open] summary::after {
+      transform: rotate(180deg);
+    }
+
+    .edu-details-body {
+      padding: 16px 18px 20px;
+      border-top: 1px solid var(--border-soft);
+      background: #ffffff;
+    }
+
+    .cheat-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 16px;
+    }
+
+    .cheat-box {
+      background: #f8fafc;
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-sm);
+      padding: 13px 15px;
+      font-size: 0.88rem;
+      line-height: 1.55;
+    }
+
+    .cheat-box h3 {
+      font-size: 0.86rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      color: var(--blue);
+      margin-bottom: 8px;
+    }
+
+    .cheat-box ul {
+      padding-left: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    /* =========================================================
+       RESPONSYWNOŚĆ (TELEFON / TABLET)
+       ========================================================= */
+    @media (max-width: 600px) {
+      body {
+        padding: 14px 10px 34px;
+      }
+
+      .card {
+        padding: 15px;
+      }
+
+      .notebook-shell {
+        padding: 10px 10px 10px 30px;
+        min-height: 310px;
+      }
+
+      .notebook-shell::before {
+        left: 18px;
+      }
+
+      .controls-bar {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      #btn-end {
+        grid-column: span 2;
+      }
+
+      .shortcuts-hint {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-wrapper">
+    <!-- NAWIGACJA POWROTU DO MENU -->
+    <nav class="top-nav-bar" aria-label="Nawigacja główna">
+      <a href="index.html" target="_top" class="btn-back-menu" title="Wróć do menu głównego">← Menu</a>
+    </nav>
+
+    <!-- NAGŁÓWEK -->
+    <header class="app-header">
+      <div class="app-title-row">
+        <div class="app-logo" aria-hidden="true">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="12 3 21 9 18 20 6 20 3 9"></polygon>
+          </svg>
+        </div>
+        <h1>Kalkulator wielokąta (3–20 wierzchołków)</h1>
+      </div>
+      <p class="app-subtitle">Wybierz liczbę wierzchołków (od 3 do 20), wpisz długości boków i obserwuj konstrukcję w tempie 1 bok na 2 sekundy. Następnie chwytaj i przesuwaj wierzchołki na żywo!</p>
+    </header>
+
+    <main class="main-grid">
+      <!-- LEWY PANEL: LICZBA WIERZCHOŁKÓW I POLA DŁUGOŚCI BOKÓW -->
+      <section class="card" aria-label="Konfiguracja wielokąta">
+        <h2 class="card-title">1. Wierzchołki i długości boków</h2>
+
+        <!-- WYBÓR LICZBY WIERZCHOŁKÓW n (3..20) -->
+        <div class="n-selector-box">
+          <div class="n-top-row">
+            <div class="n-label-wrap">
+              <span class="n-label-main">Liczba wierzchołków (n):</span>
+              <span id="n-poly-name" class="n-poly-name">Pięciokąt</span>
+            </div>
+            <div class="n-stepper">
+              <button type="button" id="btn-n-minus" class="btn-step-n" title="Zmniejsz liczbę wierzchołków" aria-label="Zmniejsz liczbę wierzchołków">−</button>
+              <span id="n-badge-val" class="n-badge-val">5</span>
+              <button type="button" id="btn-n-plus" class="btn-step-n" title="Zwiększ liczbę wierzchołków" aria-label="Zwiększ liczbę wierzchołków">+</button>
+            </div>
+          </div>
+
+          <input type="range" id="n-slider" class="n-slider" min="3" max="20" step="1" value="5" aria-label="Suwak liczby wierzchołków od 3 do 20">
+
+          <div class="quick-n-row" role="group" aria-label="Szybki wybór liczby wierzchołków">
+            <button type="button" class="btn-quick-n" data-n="3">3</button>
+            <button type="button" class="btn-quick-n" data-n="4">4</button>
+            <button type="button" class="btn-quick-n is-active" data-n="5">5</button>
+            <button type="button" class="btn-quick-n" data-n="6">6</button>
+            <button type="button" class="btn-quick-n" data-n="8">8</button>
+            <button type="button" class="btn-quick-n" data-n="12">12</button>
+            <button type="button" class="btn-quick-n" data-n="20">20</button>
+          </div>
+        </div>
+
+        <!-- DYNAMICZNIE GENEROWANE POLA BOKÓW (a .. t) -->
+        <div id="sides-scroll-area" class="sides-scroll-area" aria-label="Pola długości boków"></div>
+
+        <div class="unit-row">
+          <label for="unit-select">Jednostka długości:</label>
+          <select id="unit-select" class="unit-select">
+            <option value="" selected>bez jednostki</option>
+            <option value="cm">cm (centymetry)</option>
+            <option value="mm">mm (milimetry)</option>
+            <option value="m">m (metry)</option>
+          </select>
+        </div>
+
+        <div class="action-stack">
+          <div class="action-row">
+            <button type="button" id="btn-draw" class="btn btn-primary">Rysuj wielokąt</button>
+            <button type="button" id="btn-skip" class="btn btn-secondary" title="Zakończ animację natychmiast">Pomiń animację</button>
+          </div>
+          <div class="action-row">
+            <button type="button" id="btn-regular" class="btn btn-secondary" title="Ustaw wszystkie boki równej długości">Wyrównaj boki (foremny)</button>
+            <button type="button" id="btn-random" class="btn btn-secondary" title="Wylosuj różne długości boków">🎲 Losuj</button>
+          </div>
+        </div>
+
+        <div id="error-box" class="error-box" role="alert"></div>
+
+        <!-- OPCJE WIDOKU -->
+        <div class="options-box">
+          <label class="toggle-label">
+            <input type="checkbox" id="opt-vertices" checked>
+            <span>Pokaż nazwy wierzchołków (A, B, C...)</span>
+          </label>
+          <label class="toggle-label">
+            <input type="checkbox" id="opt-angles" checked>
+            <span>Pokaż miary kątów wewnętrznych</span>
+          </label>
+          <label class="toggle-label">
+            <input type="checkbox" id="opt-diagonals">
+            <span>Pokaż przekątne z wierzchołka A</span>
+          </label>
+          <label class="toggle-label">
+            <input type="checkbox" id="opt-grid" checked>
+            <span>Pokaż siatkę kratkową</span>
+          </label>
+        </div>
+      </section>
+
+      <!-- PRAWY PANEL: KARTKA W KRATKĘ (SVG), ANIMACJA I STEROWANIE -->
+      <section class="card" aria-label="Konstrukcja wielokąta na kartce w kratkę">
+        <div class="viz-top-row">
+          <h2 class="card-title" style="margin-bottom: 0;">2. Konstrukcja wielokąta w zeszycie</h2>
+          <div class="badges-group">
+            <span id="stage-badge" class="stage-badge stage-prep">Przygotowanie</span>
+            <span id="step-counter" class="step-counter">Bok 0 z 5</span>
+            <span id="timer-pill" class="timer-pill">0,0 s / 10,0 s</span>
+          </div>
+        </div>
+
+        <!-- PASEK POSTĘPU -->
+        <div class="progress-track" aria-hidden="true">
+          <div id="progress-fill" class="progress-fill"></div>
+        </div>
+
+        <!-- KARTKA W KRATKĘ -->
+        <div id="notebook-shell" class="notebook-shell" aria-live="polite"></div>
+
+        <!-- WSKAZÓWKA DO INTERAKTYWNEGO PRZECIĄGANIA -->
+        <div id="drag-hint-bar" class="drag-hint-bar">
+          <span aria-hidden="true">✋</span>
+          <span id="drag-hint-text">Złap i przeciągnij dowolny wierzchołek myszką lub palcem — boki i kąty (również wklęsłe &gt; 180°) zaktualizują się na żywo!</span>
+        </div>
+
+        <!-- KARTA WYJAŚNIENIA DYDAKTYCZNEGO -->
+        <div id="explanation-card" class="explanation-card">
+          <div id="explanation-title" class="explanation-title">Przygotowanie</div>
+          <div id="explanation-body" class="explanation-body"></div>
+        </div>
+
+        <!-- STEROWANIE KROKAMI -->
+        <div class="controls-bar">
+          <button type="button" id="btn-start" class="btn-ctrl" title="Wróć na początek">⏮ Od początku</button>
+          <button type="button" id="btn-prev" class="btn-ctrl" title="Poprzedni bok (Strzałka w lewo)">◀ Poprzedni bok</button>
+          <button type="button" id="btn-play" class="btn-ctrl btn-ctrl-play" title="Rysuj / Pauza (Spacja)">⏸ Pauza</button>
+          <button type="button" id="btn-next" class="btn-ctrl btn-ctrl-primary" title="Następny bok (Strzałka w prawo)">Następny bok ▶</button>
+          <button type="button" id="btn-end" class="btn-ctrl" title="Pokaż cały wielokąt">⏭ Pokaż cały wielokąt</button>
+        </div>
+
+        <!-- SELEKTOR TEMPA I SKRÓTY -->
+        <div class="speed-row">
+          <label class="speed-select-wrap" for="speed-select">
+            <span>Tempo rysowania:</span>
+            <select id="speed-select" class="speed-select">
+              <option value="3000">Wolniej (3 s / bok)</option>
+              <option value="2000" selected>2 s / bok (domyślne)</option>
+              <option value="1000">Szybko (1 s / bok)</option>
+            </select>
+          </label>
+          <div class="shortcuts-hint">
+            Skróty: <span class="kbd">←</span> <span class="kbd">→</span> krok, <span class="kbd">Spacja</span> rysuj/pauza
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- DOLNA SEKCJA: PODSUMOWANIE PARAMETRÓW, TABELA I ŚCIĄGAWKA -->
+    <div class="bottom-stack">
+      <section id="summary-card" class="card summary-card" aria-label="Podsumowanie parametrów wielokąta">
+        <h2 class="card-title">Podsumowanie parametrów wielokąta</h2>
+
+        <div class="summary-grid">
+          <div class="summary-tile">
+            <div class="summary-tile-label">Nazwa wielokąta</div>
+            <div id="sum-poly-name" class="summary-tile-value"></div>
+            <div id="sum-poly-sub" class="summary-tile-sub"></div>
+          </div>
+
+          <div class="summary-tile">
+            <div class="summary-tile-label">Kształt (wypukłość i boki)</div>
+            <div id="sum-shape-type" class="summary-tile-value"></div>
+            <div id="sum-shape-sub" class="summary-tile-sub"></div>
+          </div>
+
+          <div class="summary-tile">
+            <div class="summary-tile-label">Obwód i pole powierzchni</div>
+            <div id="sum-perim-area" class="summary-tile-value mono"></div>
+            <div id="sum-area-sub" class="summary-tile-sub"></div>
+          </div>
+
+          <div class="summary-tile">
+            <div class="summary-tile-label">Suma kątów wewnętrznych</div>
+            <div id="sum-angles-sum" class="summary-tile-value mono"></div>
+            <div id="sum-angles-formula" class="summary-tile-sub"></div>
+          </div>
+        </div>
+
+        <!-- TABELA WSZYSTKICH BOKÓW I KĄTÓW -->
+        <div class="table-wrap">
+          <table class="poly-table" aria-label="Tabela długości boków i miar kątów wielokąta">
+            <thead>
+              <tr>
+                <th>Lp.</th>
+                <th>Bok</th>
+                <th>Odcinek</th>
+                <th>Długość</th>
+                <th>Wierzchołek</th>
+                <th>Kąt wewnętrzny</th>
+              </tr>
+            </thead>
+            <tbody id="poly-table-body"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ŚCIĄGAWKA EDUKACYJNA -->
+      <section class="card" aria-label="Ściągawka matematyczna">
+        <details class="edu-details">
+          <summary>📘 Ściągawka: Własności wielokątów, suma kątów i wielokąty foremne</summary>
+          <div class="edu-details-body">
+            <div class="cheat-grid">
+              <div class="cheat-box">
+                <h3>1. Warunek istnienia wielokąta</h3>
+                <p>Z <strong>n</strong> odcinków można zbudować wielokąt wtedy i tylko wtedy, gdy <strong>najdłuższy bok jest krótszy od sumy wszystkich pozostałych boków</strong>:</p>
+                <p style="margin-top:6px; font-family:var(--font-mono); font-weight:800; color:var(--blue-dark);">max(bok) &lt; suma pozostałych boków</p>
+                <p style="margin-top:6px; color:var(--text-muted);">Gdy boki mają różne długości, istnieje nieskończenie wiele wielokątów o tych samych bokach — domyślnie konstruujemy wielokąt wpisany w okrąg, a przeciągając wierzchołki możesz badać inne kształty!</p>
+              </div>
+
+              <div class="cheat-box">
+                <h3>2. Suma kątów wewnętrznych</h3>
+                <p>Każdy <strong>n</strong>-kąt można podzielić przekątnymi poprowadzonymi z jednego wierzchołka na <strong>(n − 2)</strong> trójkąty. Dlatego suma wszystkich kątów wewnętrznych wynosi:</p>
+                <p style="margin-top:6px; font-family:var(--font-mono); font-weight:800; color:var(--green-dark);">S = (n − 2) · 180°</p>
+                <ul style="margin-top:6px;">
+                  <li>Trójkąt (n = 3): <strong>180°</strong></li>
+                  <li>Czworokąt (n = 4): <strong>360°</strong></li>
+                  <li>Pięciokąt (n = 5): <strong>540°</strong></li>
+                  <li>Sześciokąt (n = 6): <strong>720°</strong></li>
+                </ul>
+              </div>
+
+              <div class="cheat-box">
+                <h3>3. Wielokąt wypukły, wklęsły i foremny</h3>
+                <ul>
+                  <li><strong>Wielokąt wypukły:</strong> każdy jego kąt wewnętrzny jest mniejszy od <strong>180°</strong>.</li>
+                  <li><strong>Wielokąt wklęsły:</strong> ma co najmniej jeden kąt wewnętrzny większy od <strong>180°</strong> (kąt wklęsły — spróbuj wepchnąć dowolny wierzchołek do środka!).</li>
+                  <li><strong>Wielokąt foremny:</strong> ma wszystkie boki równej długości i wszystkie kąty równej miary (po <strong>(n − 2) · 180° : n</strong>).</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </details>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * KALKULATOR WIELOKĄTA (3–20 WIERZCHOŁKÓW)
+     * 100% offline, bez zewnętrznych zależności.
+     * Solver wielokąta wpisanego w okrąg (cyklicznego) metodą bisekcji,
+     * animacja 1 bok na 2 sekundy (requestAnimationFrame + stroke-dashoffset)
+     * oraz interaktywne przeciąganie wierzchołków z obsługą kątów wklęsłych (> 180°).
+     */
+    (function () {
+      'use strict';
+
+      // =========================================================
+      // NAZEWNICTWO POLSKIE WIELOKĄTÓW I PALETA KOLORÓW
+      // =========================================================
+      const POLYGON_NAMES = {
+        3: 'Trójkąt',
+        4: 'Czworokąt',
+        5: 'Pięciokąt',
+        6: 'Sześciokąt',
+        7: 'Siedmiokąt',
+        8: 'Ośmiokąt',
+        9: 'Dziewięciokąt',
+        10: 'Dziesięciokąt',
+        11: 'Jedenastokąt',
+        12: 'Dwunastokąt',
+        13: 'Trzynastokąt',
+        14: 'Czternastokąt',
+        15: 'Piętnastokąt',
+        16: 'Szesnastokąt',
+        17: 'Siedemnastokąt',
+        18: 'Osiemnastokąt',
+        19: 'Dziewiętnastokąt',
+        20: 'Dwudziestokąt'
+      };
+
+      const SIDE_COLORS = [
+        '#2563eb', '#0d9488', '#ea580c', '#7c3aed', '#16a34a',
+        '#db2777', '#0284c7', '#d97706', '#4f46e5', '#059669'
+      ];
+
+      function sideLetter(idx) {
+        return String.fromCharCode(97 + idx); // 'a' .. 't'
+      }
+
+      function vertexLetter(idx) {
+        return String.fromCharCode(65 + idx); // 'A' .. 'T'
+      }
+
+      function getPolygonPolishName(n) {
+        return POLYGON_NAMES[n] || `${n}-kąt`;
+      }
+
+      // =========================================================
+      // STAN APLIKACJI
+      // =========================================================
+      const state = {
+        n: 5,
+        sideValues: ['4', '4', '4', '4', '4'],
+        unit: '',
+        showVertices: true,
+        showAngles: true,
+        showDiagonals: false,
+        showGrid: true,
+        msPerSide: 2000, // Domyślnie dokładnie 2000 ms (2 s) na 1 bok!
+        model: null,
+        elapsedMs: 0,
+        isPlaying: false,
+        rafId: null,
+        lastFrameTs: null,
+        svgRefs: null,
+        draggingIdx: null,
+        dragPointerId: null,
+        hasBeenDragged: false
+      };
+
+      // =========================================================
+      // REFERENCJE DO ELEMENTÓW DOM
+      // =========================================================
+      const elNPolyName = document.getElementById('n-poly-name');
+      const elNBadgeVal = document.getElementById('n-badge-val');
+      const elBtnNMinus = document.getElementById('btn-n-minus');
+      const elBtnNPlus = document.getElementById('btn-n-plus');
+      const elNSlider = document.getElementById('n-slider');
+      const elSidesArea = document.getElementById('sides-scroll-area');
+      const elUnitSelect = document.getElementById('unit-select');
+
+      const elBtnDraw = document.getElementById('btn-draw');
+      const elBtnSkip = document.getElementById('btn-skip');
+      const elBtnRegular = document.getElementById('btn-regular');
+      const elBtnRandom = document.getElementById('btn-random');
+      const elErrorBox = document.getElementById('error-box');
+
+      const elOptVertices = document.getElementById('opt-vertices');
+      const elOptAngles = document.getElementById('opt-angles');
+      const elOptDiagonals = document.getElementById('opt-diagonals');
+      const elOptGrid = document.getElementById('opt-grid');
+
+      const elStageBadge = document.getElementById('stage-badge');
+      const elStepCounter = document.getElementById('step-counter');
+      const elTimerPill = document.getElementById('timer-pill');
+      const elProgressFill = document.getElementById('progress-fill');
+      const elNotebookShell = document.getElementById('notebook-shell');
+      const elDragHintBar = document.getElementById('drag-hint-bar');
+      const elDragHintText = document.getElementById('drag-hint-text');
+
+      const elExplanationCard = document.getElementById('explanation-card');
+      const elExplanationTitle = document.getElementById('explanation-title');
+      const elExplanationBody = document.getElementById('explanation-body');
+
+      const elBtnStart = document.getElementById('btn-start');
+      const elBtnPrev = document.getElementById('btn-prev');
+      const elBtnPlay = document.getElementById('btn-play');
+      const elBtnNext = document.getElementById('btn-next');
+      const elBtnEnd = document.getElementById('btn-end');
+      const elSpeedSelect = document.getElementById('speed-select');
+
+      const elSummaryCard = document.getElementById('summary-card');
+      const elSumPolyName = document.getElementById('sum-poly-name');
+      const elSumPolySub = document.getElementById('sum-poly-sub');
+      const elSumShapeType = document.getElementById('sum-shape-type');
+      const elSumShapeSub = document.getElementById('sum-shape-sub');
+      const elSumPerimArea = document.getElementById('sum-perim-area');
+      const elSumAreaSub = document.getElementById('sum-area-sub');
+      const elSumAnglesSum = document.getElementById('sum-angles-sum');
+      const elSumAnglesFormula = document.getElementById('sum-angles-formula');
+      const elPolyTableBody = document.getElementById('poly-table-body');
+
+      // =========================================================
+      // FORMATOWANIE LICZB PO POLSKU
+      // =========================================================
+
+      function formatPlNumber(num, maxDecimals = 2) {
+        const rounded = Math.round(num * Math.pow(10, maxDecimals)) / Math.pow(10, maxDecimals);
+        const str = Object.is(rounded, -0) ? '0' : String(rounded);
+        const parts = str.split('.');
+        parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, '\u00A0');
+        return parts.join(',');
+      }
+
+      function formatAngleDeg(deg) {
+        if (Math.abs(deg - 90) <= 0.3) return '90°';
+        const nearestInt = Math.round(deg);
+        if (Math.abs(deg - nearestInt) < 0.05) return `${nearestInt}°`;
+        const oneDec = Math.round(deg * 10) / 10;
+        return `${String(oneDec).replace('.', ',')}°`;
+      }
+
+      function withUnit(valStr) {
+        return state.unit ? `${valStr}\u00A0${state.unit}` : valStr;
+      }
+
+      // =========================================================
+      // GENEROWANIE DYNAMICZNYCH PÓL BOKÓW (a .. t)
+      // =========================================================
+
+      function syncSideInputsUI() {
+        const n = state.n;
+        elNBadgeVal.textContent = String(n);
+        elNSlider.value = String(n);
+        elNPolyName.textContent = getPolygonPolishName(n);
+        elBtnNMinus.disabled = n <= 3;
+        elBtnNPlus.disabled = n >= 20;
+
+        document.querySelectorAll('.btn-quick-n').forEach(btn => {
+          btn.classList.toggle('is-active', Number(btn.getAttribute('data-n')) === n);
+        });
+
+        // Dopasowanie długości tablicy sideValues (domyślnie kopiuje ostatnią wartość lub 4)
+        while (state.sideValues.length < n) {
+          const fallback = state.sideValues.length > 0 ? state.sideValues[state.sideValues.length - 1] : '4';
+          state.sideValues.push(fallback);
+        }
+
+        elSidesArea.innerHTML = '';
+        for (let i = 0; i < n; i++) {
+          const letter = sideLetter(i);
+          const v1 = vertexLetter(i);
+          const v2 = vertexLetter((i + 1) % n);
+          const color = SIDE_COLORS[i % SIDE_COLORS.length];
+
+          const field = document.createElement('div');
+          field.className = 'side-field';
+          field.style.setProperty('--side-color', color);
+
+          const meta = document.createElement('div');
+          meta.className = 'side-field-meta';
+          meta.innerHTML = `<span class="side-letter">Bok ${letter}</span><span class="side-edge">|${v1}${v2}|</span>`;
+
+          const input = document.createElement('input');
+          input.type = 'text';
+          input.inputMode = 'decimal';
+          input.className = 'side-input';
+          input.id = `side-input-${i}`;
+          input.value = state.sideValues[i];
+          input.setAttribute('aria-label', `Długość boku ${letter} (${v1}${v2})`);
+
+          input.addEventListener('input', () => {
+            state.sideValues[i] = input.value;
+            input.classList.remove('is-invalid');
+          });
+
+          input.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              handleDraw(true);
+            }
+          });
+
+          field.append(meta, input);
+          elSidesArea.appendChild(field);
+        }
+      }
+
+      function setVertexCount(newN) {
+        const clamped = Math.max(3, Math.min(20, Number(newN)));
+        if (clamped === state.n) return;
+        state.n = clamped;
+        syncSideInputsUI();
+        handleDraw(true);
+      }
+
+      // =========================================================
+      // WALIDACJA UOGÓLNIONEJ NIERÓWNOŚCI WIELOKĄTA
+      // =========================================================
+
+      function parseAndValidateSides() {
+        const n = state.n;
+        const parsed = [];
+        const inputEls = elSidesArea.querySelectorAll('.side-input');
+
+        for (let i = 0; i < n; i++) {
+          const el = inputEls[i];
+          const letter = sideLetter(i);
+          const raw = el.value.trim().replace(/\s+/g, '').replace(',', '.');
+
+          if (raw === '') {
+            return { ok: false, error: `Wpisz długość dla <strong>boku ${letter}</strong>.`, invalidEls: [el] };
+          }
+          if (!/^-?\d+(\.\d+)?$/.test(raw)) {
+            return { ok: false, error: `Nieprawidłowa wartość w polu <strong>boku ${letter}</strong>. Używaj wyłącznie cyfr oraz przecinka lub kropki.`, invalidEls: [el] };
+          }
+          const val = Number(raw);
+          if (!Number.isFinite(val) || val <= 0) {
+            return { ok: false, error: `Długość <strong>boku ${letter}</strong> musi być liczbą dodatnią (większą od zera).`, invalidEls: [el] };
+          }
+          if (val > 100000) {
+            return { ok: false, error: `Długość <strong>boku ${letter}</strong> jest zbyt duża (maksymalnie 100 000).`, invalidEls: [el] };
+          }
+          parsed.push(val);
+        }
+
+        // Uogólniona nierówność wielokąta: max(side) < suma pozostałych boków
+        let maxVal = -1;
+        let maxIdx = 0;
+        let totalSum = 0;
+        parsed.forEach((v, idx) => {
+          totalSum += v;
+          if (v > maxVal) {
+            maxVal = v;
+            maxIdx = idx;
+          }
+        });
+
+        const restSum = totalSum - maxVal;
+        const eps = 1e-7 * Math.max(1, maxVal);
+
+        if (maxVal >= restSum - eps) {
+          const maxLetter = sideLetter(maxIdx);
+          const maxStr = formatPlNumber(maxVal, 4);
+          const restStr = formatPlNumber(restSum, 4);
+          const rel = Math.abs(maxVal - restSum) < eps ? '=' : '>';
+          return {
+            ok: false,
+            error: `Z podanych odcinków nie można zbudować ${getPolygonPolishName(n).toLowerCase()}a, ponieważ najdłuższy bok <strong>${maxLetter} = ${maxStr}</strong> musi być krótszy od sumy pozostałych boków (<strong>${maxStr} ${rel} ${restStr}</strong>).`,
+            invalidEls: [inputEls[maxIdx]]
+          };
+        }
+
+        return { ok: true, sides: parsed };
+      }
+
+      // =========================================================
+      // SOLVER WIELOKĄTA WPISANEGO W OKRĄG (CYKLICZNEGO)
+      // =========================================================
+
+      /**
+       * Wyznacza współrzędne wierzchołków wielokąta wpisanego w okrąg o podanych długościach boków
+       * metodą bisekcji promienia R (obsługuje również przypadek kąta środkowego > 180°).
+       */
+      function solveCyclicPolygonPoints(sides) {
+        const n = sides.length;
+        const totalSum = sides.reduce((acc, v) => acc + v, 0);
+
+        let maxSide = 0;
+        let maxIdx = 0;
+        sides.forEach((s, idx) => {
+          if (s > maxSide) {
+            maxSide = s;
+            maxIdx = idx;
+          }
+        });
+
+        const minR = maxSide / 2;
+        const asinClamp = (x) => Math.asin(Math.max(-1, Math.min(1, x)));
+
+        // Suma kątów środkowych przy minimalnym możliwym promieniu R = maxSide / 2
+        let sumAtMinR = Math.PI;
+        for (let i = 0; i < n; i++) {
+          if (i !== maxIdx) {
+            sumAtMinR += 2 * asinClamp(sides[i] / maxSide);
+          }
+        }
+
+        let R = minR;
+        const centralAngles = new Array(n).fill(0);
+
+        if (sumAtMinR >= 2 * Math.PI - 1e-11) {
+          // Środek okręgu opisanego leży wewnątrz (lub na boku) wielokąta
+          let lo = minR;
+          let hi = Math.max(totalSum, minR * 2 + 1);
+          for (let iter = 0; iter < 90; iter++) {
+            const mid = (lo + hi) / 2;
+            let angleSum = 0;
+            for (let i = 0; i < n; i++) {
+              angleSum += 2 * asinClamp(sides[i] / (2 * mid));
+            }
+            if (angleSum > 2 * Math.PI) {
+              lo = mid;
+            } else {
+              hi = mid;
+            }
+          }
+          R = (lo + hi) / 2;
+          for (let i = 0; i < n; i++) {
+            centralAngles[i] = 2 * asinClamp(sides[i] / (2 * R));
+          }
+        } else {
+          // Środek okręgu opisanego leży na zewnątrz (kąt środkowy najdłuższego boku > 180°)
+          let lo = minR;
+          let hi = Math.max(totalSum * 4, minR * 4 + 1);
+          const checkAboveRoot = (radius) => {
+            const mAng = 2 * asinClamp(maxSide / (2 * radius));
+            let oSum = 0;
+            for (let i = 0; i < n; i++) {
+              if (i !== maxIdx) {
+                oSum += 2 * asinClamp(sides[i] / (2 * radius));
+              }
+            }
+            return mAng <= oSum;
+          };
+          let guard = 0;
+          while (!checkAboveRoot(hi) && guard < 40) {
+            lo = hi;
+            hi *= 2;
+            guard++;
+          }
+          for (let iter = 0; iter < 90; iter++) {
+            const mid = (lo + hi) / 2;
+            if (checkAboveRoot(mid)) {
+              hi = mid;
+            } else {
+              lo = mid;
+            }
+          }
+          R = (lo + hi) / 2;
+          for (let i = 0; i < n; i++) {
+            const baseAng = 2 * asinClamp(sides[i] / (2 * R));
+            centralAngles[i] = i === maxIdx ? 2 * Math.PI - baseAng : baseAng;
+          }
+        }
+
+        const rawPts = [];
+        let phi = 0;
+        for (let i = 0; i < n; i++) {
+          rawPts.push({ x: R * Math.cos(phi), y: R * Math.sin(phi) });
+          phi += centralAngles[i];
+        }
+
+        // Przesunięcie tak, aby wierzchołek A (indeks 0) był w (0, 0), a bok AB (0 -> 1) leżał poziomo na osi +X
+        const p0 = rawPts[0];
+        const p1 = rawPts[1];
+        const baseAngle = Math.atan2(p1.y - p0.y, p1.x - p0.x);
+        const cosRot = Math.cos(-baseAngle);
+        const sinRot = Math.sin(-baseAngle);
+
+        const aligned = rawPts.map(p => {
+          const dx = p.x - p0.x;
+          const dy = p.y - p0.y;
+          return {
+            x: dx * cosRot - dy * sinRot,
+            y: dx * sinRot + dy * cosRot
+          };
+        });
+
+        // Upewniamy się, że środek ciężkości wielokąta leży nad podstawą AB (y > 0 w układzie matematycznym)
+        const avgY = aligned.reduce((acc, p) => acc + p.y, 0) / n;
+        if (avgY < 0) {
+          aligned.forEach(p => { p.y = -p.y; });
+        }
+
+        // Mapowanie na płótno SVG (600 × 390) z równym marginesem
+        const canvasW = 600;
+        const canvasH = 390;
+        const margin = 56;
+
+        const minX = Math.min(...aligned.map(p => p.x));
+        const maxX = Math.max(...aligned.map(p => p.x));
+        const minY = Math.min(...aligned.map(p => p.y));
+        const maxY = Math.max(...aligned.map(p => p.y));
+
+        const spanX = Math.max(maxX - minX, 1e-6);
+        const spanY = Math.max(maxY - minY, 1e-6);
+        const scale = Math.min((canvasW - 2 * margin) / spanX, (canvasH - 2 * margin) / spanY);
+
+        const drawnW = spanX * scale;
+        const drawnH = spanY * scale;
+        const offsetX = (canvasW - drawnW) / 2;
+        const offsetY = (canvasH - drawnH) / 2;
+
+        const svgPts = aligned.map(p => ({
+          x: offsetX + (p.x - minX) * scale,
+          y: offsetY + (maxY - p.y) * scale
+        }));
+
+        return { points: svgPts, scale, canvasW, canvasH };
+      }
+
+      // =========================================================
+      // ANALIZA GEOMETRYCZNA WIELOKĄTA Z PUNKTÓW SVG (WYPUKŁY I WKLĘSŁY)
+      // =========================================================
+
+      function buildPolygonModelFromPoints(points, scale, canvasW, canvasH, exactSidesOverride = null) {
+        const n = points.length;
+
+        // Długości boków
+        const sides = [];
+        for (let i = 0; i < n; i++) {
+          if (exactSidesOverride) {
+            sides.push(exactSidesOverride[i]);
+          } else {
+            const p1 = points[i];
+            const p2 = points[(i + 1) % n];
+            const lenUnits = Math.max(0.05, Math.round((Math.hypot(p2.x - p1.x, p2.y - p1.y) / scale) * 100) / 100);
+            sides.push(lenUnits);
+          }
+        }
+
+        // Pole ze wzoru Gaussa (sznurowadeł) w pikselach² -> przeliczone na jednostki²
+        // signedArea2 > 0 w układzie SVG (oś Y w dół) oznacza orientację zgodną z ruchem wskazówek zegara (CW)
+        let signedArea2Px = 0;
+        for (let i = 0; i < n; i++) {
+          const p1 = points[i];
+          const p2 = points[(i + 1) % n];
+          signedArea2Px += p1.x * p2.y - p2.x * p1.y;
+        }
+        const area = Math.abs(signedArea2Px) / (2 * scale * scale);
+        const perimeter = sides.reduce((acc, s) => acc + s, 0);
+
+        // Kąty wewnętrzne przy każdym wierzchołku (z obsługą kątów wklęsłych > 180°!)
+        const orientationSign = signedArea2Px >= 0 ? 1 : -1;
+        const anglesDeg = [];
+
+        for (let i = 0; i < n; i++) {
+          const prev = points[(i - 1 + n) % n];
+          const curr = points[i];
+          const next = points[(i + 1) % n];
+
+          // Wektory wychodzące z wierzchołka `curr` do sąsiadów
+          const u1x = prev.x - curr.x, u1y = prev.y - curr.y;
+          const u2x = next.x - curr.x, u2y = next.y - curr.y;
+          const l1 = Math.hypot(u1x, u1y) || 1;
+          const l2 = Math.hypot(u2x, u2y) || 1;
+
+          const dot = Math.max(-1, Math.min(1, (u1x * u2x + u1y * u2y) / (l1 * l2)));
+          const smallAngleDeg = (Math.acos(dot) * 180) / Math.PI;
+
+          // Wektor krawędzi wchodzącej eIn = curr - prev oraz wychodzącej eOut = next - curr
+          const eInX = curr.x - prev.x, eInY = curr.y - prev.y;
+          const eOutX = next.x - curr.x, eOutY = next.y - curr.y;
+          const turnCross = eInX * eOutY - eInY * eOutX;
+
+          // Jeśli zwrot zakrętu ma przeciwny znak niż globalna orientacja wielokąta, wierzchołek jest wklęsły (> 180°)
+          const isReflex = turnCross * orientationSign < -1e-4;
+          const interiorDeg = isReflex ? 360 - smallAngleDeg : smallAngleDeg;
+          anglesDeg.push(interiorDeg);
+        }
+
+        const isConvex = anglesDeg.every(deg => deg <= 180.05);
+        const epsSide = 0.015 * Math.max(...sides);
+        const allSidesEqual = sides.every(s => Math.abs(s - sides[0]) < epsSide);
+        const allAnglesEqual = anglesDeg.every(deg => Math.abs(deg - anglesDeg[0]) < 0.35);
+        const isRegular = isConvex && allSidesEqual && allAnglesEqual;
+
+        const theoreticalAngleSum = (n - 2) * 180;
+        const computedAngleSum = anglesDeg.reduce((a, b) => a + b, 0);
+
+        return {
+          n,
+          polyName: getPolygonPolishName(n),
+          points,
+          scale,
+          canvasW,
+          canvasH,
+          sides,
+          sidesStr: sides.map(s => formatPlNumber(s, 2)),
+          anglesDeg,
+          anglesStr: anglesDeg.map(formatAngleDeg),
+          isRightFlags: anglesDeg.map(deg => Math.abs(deg - 90) <= 0.3),
+          isReflexFlags: anglesDeg.map(deg => deg > 180.05),
+          isConvex,
+          isRegular,
+          perimeter,
+          area,
+          theoreticalAngleSum,
+          computedAngleSum,
+          orientationSign
+        };
+      }
+
+      // =========================================================
+      // GEOMETRIA POMOCNICZA SVG (ETYKIETY I ŁUKI KĄTÓW)
+      // =========================================================
+
+      /**
+       * Pozycja i kąt etykiety boku na zewnątrz wielokąta (z uwzględnieniem orientacji wielokąta).
+       */
+      function getExteriorSideLabel(P1, P2, orientationSign, offsetPx = 20) {
+        const midX = (P1.x + P2.x) / 2;
+        const midY = (P1.y + P2.y) / 2;
+        const dx = P2.x - P1.x;
+        const dy = P2.y - P1.y;
+        const len = Math.hypot(dx, dy) || 1;
+
+        // Dla orientacji CW w układzie SVG (orientationSign === 1), zewnętrzna normalna to (dy, -dx)
+        const nx = (orientationSign * dy) / len;
+        const ny = (-orientationSign * dx) / len;
+
+        const lx = midX + nx * offsetPx;
+        const ly = midY + ny * offsetPx;
+
+        let angleDeg = (Math.atan2(dy, dx) * 180) / Math.PI;
+        if (angleDeg > 90) angleDeg -= 180;
+        if (angleDeg < -90) angleDeg += 180;
+
+        return { x: lx, y: ly, angleDeg };
+      }
+
+      /**
+       * Pozycja etykiety wierzchołka po jego zewnętrznej stronie.
+       */
+      function getExteriorVertexPos(prev, curr, next, isReflex, dist = 23) {
+        const u1x = prev.x - curr.x, u1y = prev.y - curr.y;
+        const u2x = next.x - curr.x, u2y = next.y - curr.y;
+        const l1 = Math.hypot(u1x, u1y) || 1;
+        const l2 = Math.hypot(u2x, u2y) || 1;
+
+        let bx = u1x / l1 + u2x / l2;
+        let by = u1y / l1 + u2y / l2;
+        const bl = Math.hypot(bx, by);
+        if (bl < 1e-4) {
+          bx = 0;
+          by = -1;
+        } else {
+          bx /= bl;
+          by /= bl;
+        }
+
+        // Dla wierzchołka wypukłego (bx, by) wskazuje do wnętrza -> odwracamy na zewnątrz.
+        // Dla wierzchołka wklęsłego (> 180°) (bx, by) wskazuje już na zewnątrz!
+        const sign = isReflex ? 1 : -1;
+        return { x: curr.x + sign * bx * dist, y: curr.y + sign * by * dist };
+      }
+
+      /**
+       * Rysuje łuk kąta wewnętrznego (wypukłego, prostego 90° lub wklęsłego > 180°).
+       */
+      function buildPolygonAngleSvg(svgNS, prev, curr, next, deg, isRight, isReflex, orientationSign, angleText, color, n) {
+        const g = document.createElementNS(svgNS, 'g');
+
+        const u1x = prev.x - curr.x, u1y = prev.y - curr.y;
+        const u2x = next.x - curr.x, u2y = next.y - curr.y;
+        const l1 = Math.hypot(u1x, u1y) || 1;
+        const l2 = Math.hypot(u2x, u2y) || 1;
+        const d1 = { x: u1x / l1, y: u1y / l1 };
+        const d2 = { x: u2x / l2, y: u2y / l2 };
+
+        const baseR = n > 12 ? 18 : (n > 8 ? 22 : 26);
+        const r = Math.min(baseR, l1 * 0.34, l2 * 0.34);
+
+        if (isRight) {
+          const sq = Math.min(17, r * 0.85);
+          const pA = { x: curr.x + d1.x * sq, y: curr.y + d1.y * sq };
+          const pB = { x: curr.x + (d1.x + d2.x) * sq, y: curr.y + (d1.y + d2.y) * sq };
+          const pC = { x: curr.x + d2.x * sq, y: curr.y + d2.y * sq };
+
+          const poly = document.createElementNS(svgNS, 'polygon');
+          poly.setAttribute('points', `${curr.x.toFixed(1)},${curr.y.toFixed(1)} ${pA.x.toFixed(1)},${pA.y.toFixed(1)} ${pB.x.toFixed(1)},${pB.y.toFixed(1)} ${pC.x.toFixed(1)},${pC.y.toFixed(1)}`);
+          poly.setAttribute('fill', color);
+          poly.setAttribute('fill-opacity', '0.16');
+          g.appendChild(poly);
+
+          const path = document.createElementNS(svgNS, 'path');
+          path.setAttribute('d', `M ${pA.x.toFixed(1)} ${pA.y.toFixed(1)} L ${pB.x.toFixed(1)} ${pB.y.toFixed(1)} L ${pC.x.toFixed(1)} ${pC.y.toFixed(1)}`);
+          path.setAttribute('fill', 'none');
+          path.setAttribute('stroke', color);
+          path.setAttribute('stroke-width', '2');
+          g.appendChild(path);
+
+          const dot = document.createElementNS(svgNS, 'circle');
+          dot.setAttribute('cx', (curr.x + (d1.x + d2.x) * sq * 0.48).toFixed(1));
+          dot.setAttribute('cy', (curr.y + (d1.y + d2.y) * sq * 0.48).toFixed(1));
+          dot.setAttribute('r', '2');
+          dot.setAttribute('fill', color);
+          g.appendChild(dot);
+        } else {
+          // Łuk od d2 (krawędź wychodząca) do d1 (krawędź wchodząca) po stronie wnętrza wielokąta
+          const startPt = { x: curr.x + d2.x * r, y: curr.y + d2.y * r };
+          const endPt = { x: curr.x + d1.x * r, y: curr.y + d1.y * r };
+          const largeArc = deg > 180 ? 1 : 0;
+          const sweep = orientationSign === 1 ? 1 : 0;
+
+          const sector = document.createElementNS(svgNS, 'path');
+          sector.setAttribute('d', `M ${curr.x.toFixed(1)} ${curr.y.toFixed(1)} L ${startPt.x.toFixed(1)} ${startPt.y.toFixed(1)} A ${r.toFixed(1)} ${r.toFixed(1)} 0 ${largeArc} ${sweep} ${endPt.x.toFixed(1)} ${endPt.y.toFixed(1)} Z`);
+          sector.setAttribute('fill', isReflex ? '#f59e0b' : color);
+          sector.setAttribute('fill-opacity', isReflex ? '0.2' : '0.14');
+          g.appendChild(sector);
+
+          const arc = document.createElementNS(svgNS, 'path');
+          arc.setAttribute('d', `M ${startPt.x.toFixed(1)} ${startPt.y.toFixed(1)} A ${r.toFixed(1)} ${r.toFixed(1)} 0 ${largeArc} ${sweep} ${endPt.x.toFixed(1)} ${endPt.y.toFixed(1)}`);
+          arc.setAttribute('fill', 'none');
+          arc.setAttribute('stroke', isReflex ? '#d97706' : color);
+          arc.setAttribute('stroke-width', '2');
+          g.appendChild(arc);
+        }
+
+        // Etykieta miary kąta po wewnętrznej dwusiecznej
+        let bx = d1.x + d2.x;
+        let by = d1.y + d2.y;
+        const bl = Math.hypot(bx, by);
+        if (bl < 1e-4) {
+          bx = -orientationSign * d2.y;
+          by = orientationSign * d2.x;
+        } else {
+          bx /= bl;
+          by /= bl;
+          if (isReflex) {
+            bx = -bx;
+            by = -by;
+          }
+        }
+
+        const textDist = r + (n > 12 ? 12 : 14);
+        const tx = curr.x + bx * textDist;
+        const ty = curr.y + by * textDist;
+
+        const txt = document.createElementNS(svgNS, 'text');
+        txt.setAttribute('x', tx.toFixed(1));
+        txt.setAttribute('y', ty.toFixed(1));
+        txt.setAttribute('text-anchor', 'middle');
+        txt.setAttribute('dominant-baseline', 'central');
+        txt.setAttribute('font-family', 'ui-monospace, monospace');
+        txt.setAttribute('font-size', n > 12 ? '10.5' : '11.5');
+        txt.setAttribute('font-weight', '800');
+        txt.setAttribute('fill', isReflex ? '#b45309' : color);
+        txt.setAttribute('paint-order', 'stroke');
+        txt.setAttribute('stroke', '#fffef9');
+        txt.setAttribute('stroke-width', '4');
+        txt.setAttribute('stroke-linejoin', 'round');
+        txt.textContent = angleText;
+
+        g.appendChild(txt);
+        return g;
+      }
+
+      // =========================================================
+      // BUDOWANIE SCENY SVG DLA WIELOKĄTA
+      // =========================================================
+
+      function buildPolygonScene(model) {
+        const { n, points, sidesStr, anglesDeg, anglesStr, isRightFlags, isReflexFlags, orientationSign, canvasW, canvasH } = model;
+        const svgNS = 'http://www.w3.org/2000/svg';
+
+        const svg = document.createElementNS(svgNS, 'svg');
+        svg.setAttribute('class', 'polygon-svg');
+        svg.setAttribute('viewBox', `0 0 ${canvasW} ${canvasH}`);
+        svg.setAttribute('role', 'img');
+        svg.setAttribute('aria-label', `${model.polyName} o ${n} wierzchołkach`);
+
+        // 0. Delikatne wypełnienie wnętrza wielokąta
+        const fillPoly = document.createElementNS(svgNS, 'polygon');
+        fillPoly.setAttribute('points', points.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' '));
+        fillPoly.setAttribute('fill', '#2563eb');
+        fillPoly.setAttribute('fill-opacity', '0');
+        svg.appendChild(fillPoly);
+
+        // 1. Opcjonalne przekątne z wierzchołka A (indeks 0 do 2..n-2)
+        const diagonalsGroup = document.createElementNS(svgNS, 'g');
+        diagonalsGroup.style.display = 'none';
+        for (let k = 2; k <= n - 2; k++) {
+          const diag = document.createElementNS(svgNS, 'line');
+          diag.setAttribute('x1', points[0].x.toFixed(1));
+          diag.setAttribute('y1', points[0].y.toFixed(1));
+          diag.setAttribute('x2', points[k].x.toFixed(1));
+          diag.setAttribute('y2', points[k].y.toFixed(1));
+          diag.setAttribute('stroke', '#7c3aed');
+          diag.setAttribute('stroke-width', '1.7');
+          diag.setAttribute('stroke-dasharray', '5 4');
+          diag.setAttribute('stroke-opacity', '0.78');
+          diagonalsGroup.appendChild(diag);
+        }
+        svg.appendChild(diagonalsGroup);
+
+        // 2. Grupa kątów wewnętrznych (widoczna po narysowaniu wszystkich boków)
+        const anglesGroup = document.createElementNS(svgNS, 'g');
+        anglesGroup.style.opacity = '0';
+        for (let i = 0; i < n; i++) {
+          const prev = points[(i - 1 + n) % n];
+          const curr = points[i];
+          const next = points[(i + 1) % n];
+          const col = SIDE_COLORS[i % SIDE_COLORS.length];
+          anglesGroup.appendChild(
+            buildPolygonAngleSvg(svgNS, prev, curr, next, anglesDeg[i], isRightFlags[i], isReflexFlags[i], orientationSign, anglesStr[i], col, n)
+          );
+        }
+        svg.appendChild(anglesGroup);
+
+        // 3. Animowane boki i ich etykiety wzdłuż krawędzi
+        const sideObjs = [];
+        const labelOffset = n > 12 ? 17 : 20;
+        const labelFontSize = n > 14 ? '11.5' : (n > 9 ? '12.5' : '13.5');
+
+        for (let i = 0; i < n; i++) {
+          const P1 = points[i];
+          const P2 = points[(i + 1) % n];
+          const color = SIDE_COLORS[i % SIDE_COLORS.length];
+          const letter = sideLetter(i);
+          const lenPx = Math.hypot(P2.x - P1.x, P2.y - P1.y) || 1;
+
+          const line = document.createElementNS(svgNS, 'line');
+          line.setAttribute('x1', P1.x.toFixed(1));
+          line.setAttribute('y1', P1.y.toFixed(1));
+          line.setAttribute('x2', P2.x.toFixed(1));
+          line.setAttribute('y2', P2.y.toFixed(1));
+          line.setAttribute('stroke', color);
+          line.setAttribute('stroke-width', n > 12 ? '3.2' : '3.8');
+          line.setAttribute('stroke-linecap', 'round');
+          line.setAttribute('stroke-dasharray', lenPx.toFixed(2));
+          line.setAttribute('stroke-dashoffset', lenPx.toFixed(2));
+          svg.appendChild(line);
+
+          const tf = getExteriorSideLabel(P1, P2, orientationSign, labelOffset);
+          const lbl = document.createElementNS(svgNS, 'text');
+          lbl.setAttribute('x', tf.x.toFixed(1));
+          lbl.setAttribute('y', tf.y.toFixed(1));
+          lbl.setAttribute('transform', `rotate(${tf.angleDeg.toFixed(2)} ${tf.x.toFixed(1)} ${tf.y.toFixed(1)})`);
+          lbl.setAttribute('text-anchor', 'middle');
+          lbl.setAttribute('dominant-baseline', 'central');
+          lbl.setAttribute('font-family', 'ui-monospace, monospace');
+          lbl.setAttribute('font-size', labelFontSize);
+          lbl.setAttribute('font-weight', '800');
+          lbl.setAttribute('fill', color);
+          lbl.setAttribute('paint-order', 'stroke');
+          lbl.setAttribute('stroke', '#fffef9');
+          lbl.setAttribute('stroke-width', '4.5');
+          lbl.setAttribute('stroke-linejoin', 'round');
+          lbl.style.opacity = '0';
+          lbl.textContent = `${letter} = ${withUnit(sidesStr[i])}`;
+          svg.appendChild(lbl);
+
+          sideObjs.push({ line, lbl, lenPx, letter, color });
+        }
+
+        // 4. Interaktywne uchwyty wierzchołków A .. T
+        const vertexObjs = [];
+        for (let i = 0; i < n; i++) {
+          const prev = points[(i - 1 + n) % n];
+          const curr = points[i];
+          const next = points[(i + 1) % n];
+          const vLetter = vertexLetter(i);
+          const color = SIDE_COLORS[i % SIDE_COLORS.length];
+
+          const g = document.createElementNS(svgNS, 'g');
+          g.setAttribute('class', 'vertex-handle' + (state.draggingIdx === i ? ' is-dragging' : ''));
+          g.setAttribute('data-vidx', String(i));
+          g.setAttribute('role', 'slider');
+          g.setAttribute('aria-label', `Wierzchołek ${vLetter} — przeciągnij, aby zmienić kształt wielokąta`);
+
+          const hitCircle = document.createElementNS(svgNS, 'circle');
+          hitCircle.setAttribute('cx', curr.x.toFixed(1));
+          hitCircle.setAttribute('cy', curr.y.toFixed(1));
+          hitCircle.setAttribute('r', '20');
+          hitCircle.setAttribute('fill', 'transparent');
+          g.appendChild(hitCircle);
+
+          const halo = document.createElementNS(svgNS, 'circle');
+          halo.setAttribute('class', 'vertex-halo');
+          halo.setAttribute('cx', curr.x.toFixed(1));
+          halo.setAttribute('cy', curr.y.toFixed(1));
+          halo.setAttribute('r', '12');
+          halo.setAttribute('fill', color);
+          g.appendChild(halo);
+
+          const dot = document.createElementNS(svgNS, 'circle');
+          dot.setAttribute('cx', curr.x.toFixed(1));
+          dot.setAttribute('cy', curr.y.toFixed(1));
+          dot.setAttribute('r', n > 14 ? '4.8' : '5.6');
+          dot.setAttribute('fill', color);
+          dot.setAttribute('stroke', '#ffffff');
+          dot.setAttribute('stroke-width', '2');
+          g.appendChild(dot);
+
+          const vPos = getExteriorVertexPos(prev, curr, next, isReflexFlags[i], n > 12 ? 19 : 22);
+          const txt = document.createElementNS(svgNS, 'text');
+          txt.setAttribute('x', vPos.x.toFixed(1));
+          txt.setAttribute('y', vPos.y.toFixed(1));
+          txt.setAttribute('text-anchor', 'middle');
+          txt.setAttribute('dominant-baseline', 'central');
+          txt.setAttribute('font-family', 'system-ui, sans-serif');
+          txt.setAttribute('font-size', n > 14 ? '13' : '14.5');
+          txt.setAttribute('font-weight', '900');
+          txt.setAttribute('fill', '#0f172a');
+          txt.setAttribute('paint-order', 'stroke');
+          txt.setAttribute('stroke', '#fffef9');
+          txt.setAttribute('stroke-width', '4.5');
+          txt.style.pointerEvents = 'none';
+          txt.textContent = vLetter;
+          g.appendChild(txt);
+
+          // Obsługa przeciągania myszą i dotykiem
+          g.addEventListener('pointerdown', (e) => {
+            if (e.button !== undefined && e.button !== 0 && e.pointerType === 'mouse') return;
+            e.preventDefault();
+            e.stopPropagation();
+
+            stopAnimation();
+            const finishMs = n * state.msPerSide + 50;
+            if (state.elapsedMs < finishMs) {
+              state.elapsedMs = finishMs;
+            }
+
+            state.draggingIdx = i;
+            state.dragPointerId = e.pointerId;
+            state.hasBeenDragged = true;
+
+            elDragHintBar.classList.add('is-active-drag');
+            elDragHintText.innerHTML = `Przesuwasz wierzchołek <strong>${vLetter}</strong> — boki, kąty (również wklęsłe) oraz tabela aktualizują się na żywo!`;
+
+            renderFrame();
+            const activeEl = elNotebookShell.querySelector(`.vertex-handle[data-vidx="${i}"]`);
+            if (activeEl && activeEl.setPointerCapture) {
+              try { activeEl.setPointerCapture(e.pointerId); } catch (_) {}
+            }
+          });
+
+          svg.appendChild(g);
+          vertexObjs.push({ group: g, txt });
+        }
+
+        elNotebookShell.innerHTML = '';
+        elNotebookShell.appendChild(svg);
+
+        return {
+          svg,
+          fillPoly,
+          diagonalsGroup,
+          anglesGroup,
+          sideObjs,
+          vertexObjs
+        };
+      }
+
+      // =========================================================
+      // OBSŁUGA PRZECIĄGANIA WIERZCHOŁKÓW NA ŻYWO
+      // =========================================================
+
+      function clientToSvgCoords(svgEl, clientX, clientY, canvasW, canvasH) {
+        const rect = svgEl.getBoundingClientRect();
+        if (rect.width <= 0 || rect.height <= 0) return { x: 0, y: 0 };
+        return {
+          x: ((clientX - rect.left) / rect.width) * canvasW,
+          y: ((clientY - rect.top) / rect.height) * canvasH
+        };
+      }
+
+      function handleGlobalPointerMove(e) {
+        if (state.draggingIdx === null || !state.model || !state.svgRefs) return;
+        if (state.dragPointerId !== null && e.pointerId !== state.dragPointerId) return;
+
+        const m = state.model;
+        const rawPt = clientToSvgCoords(state.svgRefs.svg, e.clientX, e.clientY, m.canvasW, m.canvasH);
+        const pad = 28;
+        const clamped = {
+          x: Math.max(pad, Math.min(m.canvasW - pad, rawPt.x)),
+          y: Math.max(pad, Math.min(m.canvasH - pad, rawPt.y))
+        };
+
+        const nextPoints = m.points.map((pt, idx) => (idx === state.draggingIdx ? clamped : { ...pt }));
+
+        // Zabezpieczenie przed zerową długością boku (< 14 px)
+        const n = nextPoints.length;
+        for (let i = 0; i < n; i++) {
+          const p1 = nextPoints[i];
+          const p2 = nextPoints[(i + 1) % n];
+          if (Math.hypot(p2.x - p1.x, p2.y - p1.y) < 14) {
+            return;
+          }
+        }
+
+        state.model = buildPolygonModelFromPoints(nextPoints, m.scale, m.canvasW, m.canvasH, null);
+
+        // Aktualizacja pól długości boków w panelu bocznym
+        const inputEls = elSidesArea.querySelectorAll('.side-input');
+        state.model.sidesStr.forEach((sStr, idx) => {
+          state.sideValues[idx] = sStr;
+          if (inputEls[idx]) {
+            inputEls[idx].value = sStr;
+            inputEls[idx].classList.remove('is-invalid');
+          }
+        });
+        elErrorBox.classList.remove('visible');
+
+        state.svgRefs = buildPolygonScene(state.model);
+        state.elapsedMs = n * state.msPerSide + 50;
+        renderFrame();
+        renderSummary(state.model);
+      }
+
+      function handleGlobalPointerUp(e) {
+        if (state.draggingIdx === null) return;
+        if (state.dragPointerId !== null && e.pointerId !== state.dragPointerId) return;
+
+        state.draggingIdx = null;
+        state.dragPointerId = null;
+
+        elDragHintBar.classList.remove('is-active-drag');
+        elDragHintText.innerHTML = 'Złap i przeciągnij dowolny wierzchołek myszką lub palcem — boki i kąty (również wklęsłe &gt; 180°) zaktualizują się na żywo!';
+
+        if (state.model) {
+          state.svgRefs = buildPolygonScene(state.model);
+          renderFrame();
+        }
+      }
+
+      window.addEventListener('pointermove', handleGlobalPointerMove);
+      window.addEventListener('pointerup', handleGlobalPointerUp);
+      window.addEventListener('pointercancel', handleGlobalPointerUp);
+
+      // =========================================================
+      // AKTUALIZACJA KLATKI ANIMACJI (1 BOK NA 2 SEKUNDY)
+      // =========================================================
+
+      function renderFrame() {
+        const model = state.model;
+        if (!model || !state.svgRefs) return;
+
+        const n = model.n;
+        const T = state.msPerSide;
+        const t = state.elapsedMs;
+        const totalDrawMs = n * T;
+        const isDone = t > totalDrawMs;
+
+        const refs = state.svgRefs;
+
+        // Postęp każdego kolejnego boku (0 .. n-1)
+        for (let i = 0; i < n; i++) {
+          const p = Math.max(0, Math.min(1, (t - i * T) / T));
+          const sObj = refs.sideObjs[i];
+          sObj.line.setAttribute('stroke-dashoffset', (sObj.lenPx * (1 - p)).toFixed(2));
+          sObj.line.style.opacity = p > 0 ? '1' : '0';
+          sObj.lbl.style.opacity = p > 0.15 ? String(Math.min(1, (p - 0.15) / 0.35)) : '0';
+        }
+
+        // Wierzchołki pojawiają się wraz z kolejnymi bokami
+        for (let i = 0; i < n; i++) {
+          let visible = false;
+          if (i === 0) visible = true;
+          else if (t >= i * T - T * 0.04) visible = true;
+          refs.vertexObjs[i].group.style.opacity = visible ? '1' : '0';
+          refs.vertexObjs[i].txt.style.display = state.showVertices ? 'block' : 'none';
+        }
+
+        // Wypełnienie, kąty wewnętrzne i przekątne po domknięciu obwodu
+        const lastSideP = Math.max(0, Math.min(1, (t - (n - 1) * T) / T));
+        refs.fillPoly.setAttribute('fill-opacity', isDone ? '0.07' : (lastSideP > 0 ? String((lastSideP * 0.05).toFixed(3)) : '0'));
+        refs.anglesGroup.style.opacity = (isDone && state.showAngles) ? '1' : '0';
+        refs.diagonalsGroup.style.display = (isDone && state.showDiagonals && n >= 4) ? 'block' : 'none';
+
+        // Pasek postępu i zegar animacji
+        const clampedDrawMs = Math.min(t, totalDrawMs);
+        const pct = isDone ? 100 : Math.round((clampedDrawMs / totalDrawMs) * 94);
+        elProgressFill.style.width = `${pct}%`;
+
+        const secNow = (clampedDrawMs / 1000).toFixed(1).replace('.', ',');
+        const secTot = (totalDrawMs / 1000).toFixed(1).replace('.', ',');
+        elTimerPill.textContent = isDone ? `Gotowe (${secTot} s)` : `${secNow} s / ${secTot} s`;
+
+        // Etykiety etapu i opis dydaktyczny
+        if (t <= 0) {
+          elStageBadge.className = 'stage-badge stage-prep';
+          elStageBadge.textContent = 'Przygotowanie';
+          elStepCounter.textContent = `Bok 0 z ${n}`;
+          elExplanationCard.className = 'explanation-card';
+          elExplanationTitle.textContent = `Start: ${model.polyName} (${n} wierzchołków)`;
+          elExplanationBody.innerHTML = `Warunek budowy wielokąta jest spełniony. Zaznaczamy wierzchołek startowy <span class="chip chip-blue">A</span>. Kliknij <strong>„Rysuj”</strong> lub <strong>„Następny bok”</strong>, aby rysować boki w tempie ${(T / 1000).toFixed(0)} s na bok.`;
+        } else if (!isDone) {
+          const activeSideIdx = Math.min(n - 1, Math.floor((t - 0.001) / T));
+          const letter = sideLetter(activeSideIdx);
+          const v1 = vertexLetter(activeSideIdx);
+          const v2 = vertexLetter((activeSideIdx + 1) % n);
+
+          elStageBadge.className = 'stage-badge stage-draw';
+          elStageBadge.textContent = `Bok ${activeSideIdx + 1} z ${n}`;
+          elStepCounter.textContent = `Bok ${activeSideIdx + 1} z ${n}`;
+          elExplanationCard.className = 'explanation-card theme-draw';
+          elExplanationTitle.textContent = `Rysujemy bok ${letter} = ${withUnit(model.sidesStr[activeSideIdx])} (${v1}${v2})`;
+          elExplanationBody.innerHTML = `Prowadzimy odcinek od wierzchołka <span class="chip chip-blue">${v1}</span> do <span class="chip chip-teal">${v2}</span> o długości <span class="chip chip-teal">${letter} = ${withUnit(model.sidesStr[activeSideIdx])}</span> i opisujemy go wzdłuż boku.`;
+        } else {
+          elStageBadge.className = 'stage-badge stage-done';
+          elStageBadge.textContent = state.hasBeenDragged ? 'Tryb interaktywny' : 'Gotowy wielokąt';
+          elStepCounter.textContent = `${n} / ${n} boków`;
+          elExplanationCard.className = 'explanation-card theme-done';
+          elExplanationTitle.textContent = state.hasBeenDragged
+            ? `Interaktywne przekształcanie: ${model.polyName} (${model.isConvex ? 'wypukły' : 'wklęsły'})`
+            : `Gotowe! ${model.polyName} i jego kąty wewnętrzne`;
+
+          const convexityNote = model.isConvex
+            ? 'Wszystkie kąty wewnętrzne są mniejsze od 180° (wielokąt <strong>wypukły</strong>).'
+            : 'Wielokąt ma co najmniej jeden kąt większy od 180° (wielokąt <span class="chip chip-amber">wklęsły</span>).';
+
+          elExplanationBody.innerHTML = `Narysowano wszystkie <strong>${n}</strong> boków o obwodzie <span class="chip chip-green">${withUnit(formatPlNumber(model.perimeter, 2))}</span>. Suma miar kątów wewnętrznych wynosi <span class="chip chip-purple">(${n} − 2) · 180° = ${formatPlNumber(model.theoreticalAngleSum, 0)}°</span>. ${convexityNote}`;
+        }
+
+        // Stan przycisków sterowania
+        elBtnStart.disabled = t <= 0;
+        elBtnPrev.disabled = t <= 0;
+        elBtnNext.disabled = isDone;
+        elBtnEnd.disabled = isDone;
+        elBtnSkip.disabled = isDone;
+        updatePlayButtonUI();
+      }
+
+      // =========================================================
+      // PĘTLA ANIMACJI (requestAnimationFrame)
+      // =========================================================
+
+      function stopAnimation() {
+        if (state.rafId !== null) {
+          cancelAnimationFrame(state.rafId);
+          state.rafId = null;
+        }
+        state.isPlaying = false;
+        state.lastFrameTs = null;
+        updatePlayButtonUI();
+      }
+
+      function updatePlayButtonUI() {
+        if (!state.model) {
+          elBtnPlay.disabled = true;
+          elBtnPlay.textContent = '▶ Rysuj';
+          elBtnPlay.classList.remove('is-playing');
+          return;
+        }
+        elBtnPlay.disabled = false;
+        if (state.isPlaying) {
+          elBtnPlay.textContent = '⏸ Pauza';
+          elBtnPlay.classList.add('is-playing');
+        } else {
+          elBtnPlay.textContent = '▶ Rysuj';
+          elBtnPlay.classList.remove('is-playing');
+        }
+      }
+
+      function animationTick(ts) {
+        if (!state.isPlaying || !state.model) return;
+        if (state.lastFrameTs === null) state.lastFrameTs = ts;
+        const dt = ts - state.lastFrameTs;
+        state.lastFrameTs = ts;
+
+        const finishMs = state.model.n * state.msPerSide + 50;
+        state.elapsedMs += dt;
+
+        if (state.elapsedMs >= finishMs) {
+          state.elapsedMs = finishMs;
+          renderFrame();
+          stopAnimation();
+          return;
+        }
+
+        renderFrame();
+        state.rafId = requestAnimationFrame(animationTick);
+      }
+
+      function startAnimation(fromBeginning = false) {
+        if (!state.model) return;
+        stopAnimation();
+        const finishMs = state.model.n * state.msPerSide + 50;
+        if (fromBeginning || state.elapsedMs >= finishMs) {
+          state.elapsedMs = 0;
+        }
+        state.isPlaying = true;
+        state.lastFrameTs = null;
+        updatePlayButtonUI();
+        renderFrame();
+        state.rafId = requestAnimationFrame(animationTick);
+      }
+
+      function togglePlayPause() {
+        if (!state.model) return;
+        if (state.isPlaying) stopAnimation();
+        else startAnimation(false);
+      }
+
+      function stepForward() {
+        if (!state.model) return;
+        stopAnimation();
+        const n = state.model.n;
+        const T = state.msPerSide;
+        for (let k = 1; k <= n; k++) {
+          if (state.elapsedMs < k * T - 5) {
+            state.elapsedMs = k * T;
+            renderFrame();
+            return;
+          }
+        }
+        state.elapsedMs = n * T + 50;
+        renderFrame();
+      }
+
+      function stepBackward() {
+        if (!state.model) return;
+        stopAnimation();
+        const n = state.model.n;
+        const T = state.msPerSide;
+        if (state.elapsedMs > n * T + 5) {
+          state.elapsedMs = n * T;
+          renderFrame();
+          return;
+        }
+        for (let k = n - 1; k >= 0; k--) {
+          if (state.elapsedMs > k * T + 5) {
+            state.elapsedMs = k * T;
+            renderFrame();
+            return;
+          }
+        }
+        state.elapsedMs = 0;
+        renderFrame();
+      }
+
+      // =========================================================
+      // RENDEROWANIE PODSUMOWANIA I TABELI BOKÓW ORAZ KĄTÓW
+      // =========================================================
+
+      function renderSummary(model) {
+        elSummaryCard.style.display = 'block';
+
+        elSumPolyName.innerHTML = `<span class="type-pill pill-blue">${model.polyName}</span>`;
+        elSumPolySub.textContent = `Liczba wierzchołków i boków: n = ${model.n}`;
+
+        if (!model.isConvex) {
+          elSumShapeType.innerHTML = `<span class="type-pill pill-amber">Wielokąt wklęsły</span>`;
+          elSumShapeSub.textContent = 'Posiada co najmniej jeden kąt wewnętrzny > 180°.';
+        } else if (model.isRegular) {
+          elSumShapeType.innerHTML = `<span class="type-pill pill-green">Wielokąt foremny</span>`;
+          elSumShapeSub.textContent = 'Wypukły, wszystkie boki i wszystkie kąty równe.';
+        } else {
+          elSumShapeType.innerHTML = `<span class="type-pill pill-purple">Wielokąt wypukły</span>`;
+          elSumShapeSub.textContent = 'Wszystkie kąty wewnętrzne są mniejsze od 180°.';
+        }
+
+        const perimStr = withUnit(formatPlNumber(model.perimeter, 2));
+        const areaStr = state.unit ? `${formatPlNumber(model.area, 2)}\u00A0${state.unit}²` : formatPlNumber(model.area, 2);
+        elSumPerimArea.innerHTML = `Ob = ${perimStr}<br>P = ${areaStr}`;
+        elSumAreaSub.textContent = `Liczba przekątnych: ${(model.n * (model.n - 3)) / 2}`;
+
+        elSumAnglesSum.textContent = `${formatPlNumber(model.theoreticalAngleSum, 0)}°`;
+        elSumAnglesFormula.textContent = `Wzór: (${model.n} − 2) · 180° (suma zmierzona: ${formatAngleDeg(model.computedAngleSum)})`;
+
+        // Wypełnienie tabeli wszystkich boków i kątów
+        elPolyTableBody.innerHTML = '';
+        for (let i = 0; i < model.n; i++) {
+          const tr = document.createElement('tr');
+          const bLetter = sideLetter(i);
+          const v1 = vertexLetter(i);
+          const v2 = vertexLetter((i + 1) % model.n);
+          const col = SIDE_COLORS[i % SIDE_COLORS.length];
+          const reflexTag = model.isReflexFlags[i] ? '<span class="badge-reflex">wklęsły</span>' : '';
+
+          tr.innerHTML = `
+            <td>${i + 1}</td>
+            <td style="color:${col};">${bLetter}</td>
+            <td>|${v1}${v2}|</td>
+            <td>${withUnit(model.sidesStr[i])}</td>
+            <td style="color:${col};">${v1}</td>
+            <td>${model.anglesStr[i]}${reflexTag}</td>
+          `;
+          elPolyTableBody.appendChild(tr);
+        }
+      }
+
+      function renderInvalidState(reasonHtml, invalidEls = []) {
+        stopAnimation();
+        state.model = null;
+        state.svgRefs = null;
+        state.draggingIdx = null;
+        state.dragPointerId = null;
+
+        elSidesArea.querySelectorAll('.side-input').forEach(el => el.classList.remove('is-invalid'));
+        invalidEls.forEach(el => el.classList.add('is-invalid'));
+
+        elErrorBox.innerHTML = reasonHtml;
+        elErrorBox.classList.add('visible');
+
+        elStageBadge.className = 'stage-badge stage-err';
+        elStageBadge.textContent = 'Błąd warunku';
+        elStepCounter.textContent = 'Brak wielokąta';
+        elTimerPill.textContent = '0,0 s';
+        elProgressFill.style.width = '0%';
+
+        elNotebookShell.innerHTML = `
+          <div class="invalid-canvas-msg">
+            <div class="invalid-canvas-icon" aria-hidden="true">!</div>
+            <div class="invalid-canvas-title">Nie można zbudować wielokąta</div>
+            <div class="invalid-canvas-desc">${reasonHtml}</div>
+          </div>
+        `;
+
+        elExplanationCard.className = 'explanation-card theme-err';
+        elExplanationTitle.textContent = 'Warunek budowy wielokąta nie jest spełniony';
+        elExplanationBody.innerHTML = reasonHtml;
+
+        elBtnStart.disabled = true;
+        elBtnPrev.disabled = true;
+        elBtnNext.disabled = true;
+        elBtnEnd.disabled = true;
+        elBtnSkip.disabled = true;
+        updatePlayButtonUI();
+
+        elSummaryCard.style.display = 'none';
+      }
+
+      function handleDraw(autoStart = true) {
+        try {
+          stopAnimation();
+          state.hasBeenDragged = false;
+          elSidesArea.querySelectorAll('.side-input').forEach(el => el.classList.remove('is-invalid'));
+
+          const res = parseAndValidateSides();
+          if (!res.ok) {
+            renderInvalidState(res.error, res.invalidEls);
+            return;
+          }
+
+          elErrorBox.classList.remove('visible');
+          elErrorBox.innerHTML = '';
+
+          const solved = solveCyclicPolygonPoints(res.sides);
+          state.model = buildPolygonModelFromPoints(solved.points, solved.scale, solved.canvasW, solved.canvasH, res.sides);
+          state.svgRefs = buildPolygonScene(state.model);
+          renderSummary(state.model);
+
+          if (autoStart) {
+            startAnimation(true);
+          } else {
+            state.elapsedMs = state.model.n * state.msPerSide + 50;
+            renderFrame();
+          }
+        } catch (err) {
+          renderInvalidState('Wystąpił nieoczekiwany błąd podczas obliczania geometrii wielokąta. Sprawdź wpisane długości boków.');
+        }
+      }
+
+      // =========================================================
+      // ZDARZENIA (EVENT LISTENERS)
+      // =========================================================
+
+      elBtnNMinus.addEventListener('click', () => setVertexCount(state.n - 1));
+      elBtnNPlus.addEventListener('click', () => setVertexCount(state.n + 1));
+      elNSlider.addEventListener('input', () => setVertexCount(Number(elNSlider.value)));
+
+      document.querySelectorAll('.btn-quick-n').forEach(btn => {
+        btn.addEventListener('click', () => setVertexCount(Number(btn.getAttribute('data-n'))));
+      });
+
+      elBtnDraw.addEventListener('click', () => handleDraw(true));
+
+      elBtnSkip.addEventListener('click', () => {
+        stopAnimation();
+        if (state.model) {
+          state.elapsedMs = state.model.n * state.msPerSide + 50;
+          renderFrame();
+        }
+      });
+
+      elBtnRegular.addEventListener('click', () => {
+        // Wyrównujemy wszystkie boki do długości pierwszego boku (lub domyślnie 4)
+        const firstRaw = (state.sideValues[0] || '4').trim().replace(',', '.');
+        const firstNum = Number(firstRaw);
+        const targetVal = Number.isFinite(firstNum) && firstNum > 0 && firstNum <= 100000
+          ? formatPlNumber(firstNum, 4)
+          : '4';
+
+        for (let i = 0; i < state.n; i++) {
+          state.sideValues[i] = targetVal;
+        }
+        syncSideInputsUI();
+        handleDraw(true);
+      });
+
+      elBtnRandom.addEventListener('click', () => {
+        // Losujemy zróżnicowane długości boków w zakresie 3..7 (zawsze spełniające nierówność wielokąta dla n >= 3)
+        for (let i = 0; i < state.n; i++) {
+          const val = Math.floor(Math.random() * 5) + 3; // 3, 4, 5, 6 lub 7
+          state.sideValues[i] = String(val);
+        }
+        syncSideInputsUI();
+        handleDraw(true);
+      });
+
+      elUnitSelect.addEventListener('change', () => {
+        state.unit = elUnitSelect.value;
+        if (state.model) {
+          const ratio = Math.min(1.05, state.elapsedMs / (state.model.n * state.msPerSide));
+          state.svgRefs = buildPolygonScene(state.model);
+          state.elapsedMs = ratio * (state.model.n * state.msPerSide);
+          renderSummary(state.model);
+          renderFrame();
+        }
+      });
+
+      elOptVertices.addEventListener('change', () => {
+        state.showVertices = elOptVertices.checked;
+        renderFrame();
+      });
+
+      elOptAngles.addEventListener('change', () => {
+        state.showAngles = elOptAngles.checked;
+        renderFrame();
+      });
+
+      elOptDiagonals.addEventListener('change', () => {
+        state.showDiagonals = elOptDiagonals.checked;
+        renderFrame();
+      });
+
+      elOptGrid.addEventListener('change', () => {
+        state.showGrid = elOptGrid.checked;
+        elNotebookShell.classList.toggle('no-grid', !state.showGrid);
+      });
+
+      elSpeedSelect.addEventListener('change', () => {
+        const oldT = state.msPerSide;
+        const newT = Number(elSpeedSelect.value);
+        const ratio = oldT > 0 ? state.elapsedMs / oldT : 0;
+        state.msPerSide = newT;
+        state.elapsedMs = ratio * newT;
+        renderFrame();
+      });
+
+      elBtnStart.addEventListener('click', () => {
+        stopAnimation();
+        state.elapsedMs = 0;
+        renderFrame();
+      });
+
+      elBtnPrev.addEventListener('click', stepBackward);
+      elBtnPlay.addEventListener('click', togglePlayPause);
+      elBtnNext.addEventListener('click', stepForward);
+
+      elBtnEnd.addEventListener('click', () => {
+        stopAnimation();
+        if (state.model) {
+          state.elapsedMs = state.model.n * state.msPerSide + 50;
+          renderFrame();
+        }
+      });
+
+      // Skróty klawiszowe (←, →, Spacja — zablokowane gdy fokus w polu input/select)
+      document.addEventListener('keydown', (e) => {
+        const tag = document.activeElement ? document.activeElement.tagName : '';
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+        if (e.key === 'ArrowRight') {
+          e.preventDefault();
+          stepForward();
+        } else if (e.key === 'ArrowLeft') {
+          e.preventDefault();
+          stepBackward();
+        } else if (e.code === 'Space') {
+          e.preventDefault();
+          togglePlayPause();
+        }
+      });
+
+      // Inicjalizacja aplikacji przy starcie (domyślnie pięciokąt foremny o bokach 4)
+      function initApp() {
+        syncSideInputsUI();
+        handleDraw(true);
+      }
+
+      if (document.readyState === 'complete') {
+        initApp();
+      } else {
+        window.addEventListener('load', initApp);
+      }
+    })();
+  </script>
+</body>
+</html>
