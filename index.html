@@ -274,6 +274,9 @@
     .icon-polygon {
       background: linear-gradient(135deg, #2563eb, #7c3aed);
     }
+    .icon-protractor {
+      background: linear-gradient(135deg, #2563eb, #0d9488);
+    }
 
     /* Graficzna ikona ułamka ze znakiem działania */
     .frac-icon-wrap {
@@ -408,7 +411,7 @@
       <p>Wybierz kalkulator i prześledź krok po kroku obliczenia na kartce w kratkę. Wszystkie narzędzia działają samodzielnie, bez reklam i w 100% offline.</p>
       <div class="hero-meta">
         <span class="hero-meta-dot" aria-hidden="true"></span>
-        <span>12 interaktywnych kalkulatorów • 4 działy tematyczne</span>
+        <span>13 interaktywnych kalkulatorów • 4 działy tematyczne</span>
       </div>
     </header>
 
@@ -630,7 +633,7 @@
       <section class="section-block" aria-labelledby="sec-geometria">
         <div class="section-header">
           <h2 id="sec-geometria">Geometria</h2>
-          <span class="section-count">1 kalkulator</span>
+          <span class="section-count">2 kalkulatory</span>
         </div>
 
         <div class="cards-grid">
@@ -650,6 +653,26 @@
               <span class="tag">Wypukłe i wklęsłe</span>
             </div>
             <span class="calc-cta"><span>Otwórz kalkulator</span><span aria-hidden="true">→</span></span>
+          </a>
+
+          <!-- 13. Kątomierz — interaktywny pomiar i rysowanie kątów -->
+          <a class="calc-card" data-calc="katomierz" href="kalkulator_katomierz.html" target="_top">
+            <div class="calc-card-top">
+              <div class="calc-icon icon-protractor" aria-hidden="true">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M3 18h18"></path>
+                  <path d="M3 18a9 9 0 0 1 18 0"></path>
+                  <line x1="12" y1="18" x2="17" y2="11"></line>
+                </svg>
+              </div>
+              <h3 class="calc-title">Kątomierz (pomiar i rysowanie)</h3>
+            </div>
+            <p class="calc-desc">Interaktywny, obracalny kątomierz SVG z dwiema skalami — rysuj kąty o dowolnej mierze (1°–180°) lub rozwiązuj zagadki pomiarowe.</p>
+            <div class="calc-tags">
+              <span class="tag">Obrót 360°</span>
+              <span class="tag">Quiz i rysowanie</span>
+            </div>
+            <span class="calc-cta"><span>Otwórz narzędzie</span><span aria-hidden="true">→</span></span>
           </a>
         </div>
       </section>
@@ -695,7 +718,8 @@
         ulamki_dzielenie:   'kalkulator_dzielenia_ulamkow.html',
 
         // Sekcja 4: Geometria
-        wielokat:           'kalkulator_wielokata.html'
+        wielokat:           'kalkulator_wielokata.html',
+        katomierz:          'kalkulator_katomierz.html'
       };
 
       // Przypisanie adresów URL do wszystkich kafelków na podstawie atrybutu data-calc
