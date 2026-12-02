@@ -1,0 +1,2136 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kątomierz — interaktywny pomiar i rysowanie kątów</title>
+  <style>
+    /* =========================================================
+       ZMIENNE KOLORYSTYCZNE I TYPOGRAFIA (100% OFFLINE)
+       ========================================================= */
+    :root {
+      --bg-page: #f4f6fb;
+      --bg-card: #ffffff;
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --border-soft: #e2e8f0;
+
+      /* Kolory dydaktyczne */
+      --blue: #2563eb;
+      --blue-hover: #1d4ed8;
+      --blue-bg: #eff6ff;
+      --blue-border: #bfdbfe;
+      --blue-dark: #1e3a8a;
+
+      --green: #16a34a;
+      --green-bg: #dcfce7;
+      --green-border: #86efac;
+      --green-dark: #14532d;
+
+      --amber: #d97706;
+      --amber-bg: #fef3c7;
+      --amber-border: #fcd34d;
+      --amber-dark: #92400e;
+
+      --purple: #7c3aed;
+      --purple-bg: #f3e8ff;
+      --purple-border: #d8b4fe;
+      --purple-dark: #4c1d95;
+
+      --teal: #0d9488;
+      --teal-bg: #ccfbf1;
+      --teal-border: #5eead4;
+      --teal-dark: #115e59;
+
+      --red: #dc2626;
+      --red-bg: #fef2f2;
+      --red-border: #fca5a5;
+      --red-dark: #991b1b;
+
+      /* Kartka w kratkę z zeszytu */
+      --paper-bg: #fffef9;
+      --paper-grid: #cfe2f3;
+      --paper-margin: #fca5a5;
+      --grid-step: 26px;
+
+      --radius-lg: 16px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+      --shadow-sm: 0 2px 6px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.08);
+      --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, "Cascadia Mono", "Segoe UI Mono", Consolas, "Courier New", monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      line-height: 1.5;
+      min-height: 100vh;
+      padding: 20px 16px 48px;
+    }
+
+    /* =========================================================
+       UKŁAD GŁÓWNY, NAWIGACJA I NAGŁÓWEK
+       ========================================================= */
+    .app-wrapper {
+      max-width: 1240px;
+      margin: 0 auto;
+    }
+
+    .top-nav-bar {
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+      margin-bottom: 12px;
+    }
+
+    .btn-back-menu {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 8px 15px;
+      border-radius: 10px;
+      background: #ffffff;
+      color: #1e293b;
+      border: 1.5px solid #cbd5e1;
+      text-decoration: none;
+      font-size: 0.88rem;
+      font-weight: 700;
+      box-shadow: var(--shadow-sm);
+      transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.15s ease;
+    }
+
+    .btn-back-menu:hover,
+    .btn-back-menu:focus-visible {
+      background: var(--blue-bg);
+      border-color: var(--blue);
+      color: var(--blue);
+      transform: translateY(-1px);
+      outline: none;
+    }
+
+    .app-header {
+      text-align: center;
+      margin-bottom: 24px;
+    }
+
+    .app-title-row {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      margin-bottom: 6px;
+    }
+
+    .app-logo {
+      width: 48px;
+      height: 48px;
+      background: linear-gradient(135deg, #2563eb, #0d9488);
+      border-radius: 13px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: #ffffff;
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.28);
+      flex-shrink: 0;
+    }
+
+    .app-header h1 {
+      font-size: clamp(1.35rem, 3vw, 1.95rem);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--text-main);
+    }
+
+    .app-subtitle {
+      color: var(--text-muted);
+      font-size: 0.96rem;
+      max-width: 800px;
+      margin: 0 auto;
+    }
+
+    .main-grid {
+      display: grid;
+      grid-template-columns: 380px 1fr;
+      gap: 22px;
+      align-items: start;
+      margin-bottom: 22px;
+    }
+
+    @media (max-width: 1000px) {
+      .main-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* =========================================================
+       KARTY (PANELE)
+       ========================================================= */
+    .card {
+      background: var(--bg-card);
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--border-soft);
+      box-shadow: var(--shadow-md);
+      padding: 20px;
+    }
+
+    .card-title {
+      font-size: 1.04rem;
+      font-weight: 700;
+      margin-bottom: 14px;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    /* =========================================================
+       LEWY PANEL: TRYB PRACY, RYSOWANIE I SPRAWDZANIE MIARY
+       ========================================================= */
+    .mode-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      background: #f1f5f9;
+      padding: 4px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-soft);
+      margin-bottom: 14px;
+    }
+
+    .mode-tab {
+      padding: 8px 8px;
+      border-radius: var(--radius-sm);
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 0.82rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      font-family: var(--font-sans);
+      line-height: 1.25;
+      text-align: center;
+    }
+
+    .mode-tab:hover {
+      color: var(--text-main);
+    }
+
+    .mode-tab.is-active {
+      background: #ffffff;
+      color: var(--blue);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .control-group {
+      background: #f8fafc;
+      border: 1.5px solid var(--border-soft);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      margin-bottom: 12px;
+    }
+
+    .group-label-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--text-main);
+      margin-bottom: 7px;
+    }
+
+    .group-sub {
+      font-size: 0.74rem;
+      font-weight: 500;
+      color: var(--text-muted);
+    }
+
+    .input-with-deg {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .num-input {
+      width: 100%;
+      padding: 9px 12px;
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 1.2rem;
+      font-weight: 800;
+      color: var(--text-main);
+      background: #ffffff;
+      border: 2px solid #cbd5e1;
+      border-radius: var(--radius-sm);
+      transition: border-color 0.15s, background-color 0.15s;
+    }
+
+    .num-input:focus {
+      outline: none;
+      border-color: var(--blue);
+    }
+
+    .num-input.is-invalid {
+      border-color: var(--red) !important;
+      background: var(--red-bg) !important;
+    }
+
+    .deg-unit {
+      font-family: var(--font-mono);
+      font-size: 1.35rem;
+      font-weight: 900;
+      color: var(--blue);
+      user-select: none;
+    }
+
+    .action-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 9px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 10px 13px;
+      border-radius: var(--radius-md);
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: all 0.15s ease;
+      font-family: var(--font-sans);
+      white-space: nowrap;
+    }
+
+    .btn-primary {
+      background: var(--blue);
+      color: #ffffff;
+      flex: 1;
+      box-shadow: 0 3px 8px rgba(37, 99, 235, 0.24);
+    }
+
+    .btn-primary:hover {
+      background: var(--blue-hover);
+    }
+
+    .btn-green {
+      background: var(--green);
+      color: #ffffff;
+      flex: 1;
+      box-shadow: 0 3px 8px rgba(22, 163, 74, 0.24);
+    }
+
+    .btn-green:hover {
+      background: #15803d;
+    }
+
+    .btn-secondary {
+      background: #ffffff;
+      color: var(--text-main);
+      border-color: #cbd5e1;
+    }
+
+    .btn-secondary:hover {
+      background: #f1f5f9;
+      border-color: #94a3b8;
+    }
+
+    .feedback-box {
+      display: none;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      font-size: 0.87rem;
+      margin-top: 10px;
+      line-height: 1.48;
+      font-weight: 600;
+    }
+
+    .feedback-box.visible {
+      display: block;
+    }
+
+    .feedback-box.is-error {
+      background: var(--red-bg);
+      border: 1.5px solid var(--red-border);
+      border-left: 5px solid var(--red);
+      color: var(--red-dark);
+    }
+
+    .feedback-box.is-success {
+      background: var(--green-bg);
+      border: 1.5px solid var(--green-border);
+      border-left: 5px solid var(--green);
+      color: var(--green-dark);
+    }
+
+    .feedback-box.is-warn {
+      background: var(--amber-bg);
+      border: 1.5px solid var(--amber-border);
+      border-left: 5px solid var(--amber);
+      color: var(--amber-dark);
+    }
+
+    .presets-label {
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-bottom: 7px;
+    }
+
+    .presets-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+
+    .btn-preset {
+      background: var(--blue-bg);
+      color: var(--blue);
+      border: 1px solid var(--blue-border);
+      border-radius: 10px;
+      padding: 6px 6px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 1px;
+      font-family: var(--font-sans);
+    }
+
+    .btn-preset strong {
+      font-family: var(--font-mono);
+      font-size: 0.86rem;
+      color: var(--blue-dark);
+    }
+
+    .btn-preset span {
+      font-size: 0.66rem;
+      color: #3b82f6;
+    }
+
+    .btn-preset:hover {
+      background: #dbeafe;
+      transform: translateY(-1px);
+    }
+
+    /* Sekcja sterowania kątomierzem */
+    .protractor-controls-box {
+      background: #f0fdfa;
+      border: 1.5px solid var(--teal-border);
+      border-radius: var(--radius-md);
+      padding: 12px 13px;
+      margin-bottom: 12px;
+    }
+
+    .protractor-controls-title {
+      font-size: 0.78rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--teal-dark);
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .rot-readout {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      background: #ffffff;
+      border: 1px solid var(--teal-border);
+      border-radius: 999px;
+      padding: 1px 8px;
+      font-size: 0.78rem;
+      color: var(--teal-dark);
+    }
+
+    .rot-slider {
+      width: 100%;
+      accent-color: var(--teal);
+      cursor: pointer;
+      margin-bottom: 8px;
+    }
+
+    .rot-buttons-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 5px;
+      margin-bottom: 8px;
+    }
+
+    .btn-rot {
+      padding: 6px 4px;
+      border-radius: 7px;
+      border: 1px solid #99f6e4;
+      background: #ffffff;
+      color: var(--teal-dark);
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.12s ease;
+    }
+
+    .btn-rot:hover {
+      background: #ccfbf1;
+      border-color: var(--teal);
+    }
+
+    .snap-buttons-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
+    .btn-snap {
+      padding: 7px 8px;
+      border-radius: 8px;
+      border: 1.5px solid #5eead4;
+      background: #ffffff;
+      color: var(--teal-dark);
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      font-family: var(--font-sans);
+    }
+
+    .btn-snap:hover {
+      background: var(--teal);
+      color: #ffffff;
+      border-color: var(--teal);
+    }
+
+    .options-box {
+      border-top: 1px solid var(--border-soft);
+      padding-top: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .toggle-label {
+      display: flex;
+      align-items: flex-start;
+      gap: 9px;
+      font-size: 0.85rem;
+      color: var(--text-main);
+      cursor: pointer;
+      user-select: none;
+      line-height: 1.35;
+    }
+
+    .toggle-label input[type="checkbox"] {
+      width: 17px;
+      height: 17px;
+      margin-top: 1px;
+      accent-color: var(--blue);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    /* =========================================================
+       PRAWY PANEL: KARTKA W KRATKĘ Z INTERAKTYWNYM KĄTOMIERZEM
+       ========================================================= */
+    .viz-top-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .badges-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid transparent;
+    }
+
+    .pill-aligned {
+      background: var(--green-bg);
+      color: var(--green-dark);
+      border-color: var(--green-border);
+    }
+
+    .pill-free {
+      background: var(--amber-bg);
+      color: var(--amber-dark);
+      border-color: var(--amber-border);
+    }
+
+    .pill-info {
+      background: var(--blue-bg);
+      color: var(--blue-dark);
+      border-color: var(--blue-border);
+    }
+
+    /* Kartka w kratkę z zeszytu */
+    .notebook-shell {
+      position: relative;
+      background-color: var(--paper-bg);
+      background-image:
+        linear-gradient(to right, var(--paper-grid) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--paper-grid) 1px, transparent 1px);
+      background-size: var(--grid-step) var(--grid-step);
+      border: 1px solid #cbd5e1;
+      border-radius: var(--radius-md);
+      box-shadow: inset 0 1px 4px rgba(15, 23, 42, 0.05), var(--shadow-sm);
+      overflow: hidden;
+      padding: 8px 10px 8px 34px;
+      margin-bottom: 12px;
+      min-height: 410px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .notebook-shell::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 24px;
+      width: 2px;
+      background-color: var(--paper-margin);
+      opacity: 0.72;
+      pointer-events: none;
+    }
+
+    .stage-svg {
+      width: 100%;
+      height: auto;
+      max-height: 480px;
+      display: block;
+      user-select: none;
+      touch-action: none;
+    }
+
+    /* Uchwyty interaktywne w SVG */
+    .protractor-body-drag {
+      cursor: grab;
+      touch-action: none;
+    }
+
+    .protractor-body-drag.is-dragging {
+      cursor: grabbing;
+    }
+
+    .protractor-rot-handle {
+      cursor: grab;
+      touch-action: none;
+    }
+
+    .protractor-rot-handle:hover .rot-halo,
+    .protractor-rot-handle.is-dragging .rot-halo {
+      opacity: 0.35;
+      transform: scale(1.18);
+    }
+
+    .protractor-rot-handle.is-dragging {
+      cursor: grabbing;
+    }
+
+    .rot-halo {
+      opacity: 0.16;
+      transform-box: fill-box;
+      transform-origin: center;
+      transition: opacity 0.15s ease, transform 0.15s ease;
+    }
+
+    .ray-handle {
+      cursor: grab;
+      touch-action: none;
+    }
+
+    .ray-handle:hover .ray-halo,
+    .ray-handle.is-dragging .ray-halo {
+      opacity: 0.35;
+      transform: scale(1.22);
+    }
+
+    .ray-handle.is-dragging {
+      cursor: grabbing;
+    }
+
+    .ray-halo {
+      opacity: 0.15;
+      transform-box: fill-box;
+      transform-origin: center;
+      transition: opacity 0.15s ease, transform 0.15s ease;
+    }
+
+    .drag-hint-bar {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      background: var(--teal-bg);
+      border: 1px solid var(--teal-border);
+      color: var(--teal-dark);
+      border-radius: var(--radius-sm);
+      padding: 8px 12px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      margin-bottom: 14px;
+      text-align: center;
+    }
+
+    /* Karta wskazówek dydaktycznych */
+    .explanation-card {
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-left: 5px solid var(--blue);
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+    }
+
+    .explanation-title {
+      font-size: 0.84rem;
+      font-weight: 800;
+      color: var(--blue);
+      margin-bottom: 5px;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .explanation-body {
+      font-size: 0.94rem;
+      color: var(--text-main);
+      line-height: 1.58;
+    }
+
+    .chip {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 6px;
+      font-size: 0.94em;
+    }
+
+    .chip-blue { background: var(--blue-bg); color: var(--blue-dark); }
+    .chip-teal { background: var(--teal-bg); color: var(--teal-dark); }
+    .chip-amber { background: var(--amber-bg); color: var(--amber-dark); }
+    .chip-green { background: var(--green-bg); color: var(--green-dark); }
+
+    /* =========================================================
+       DOLNA SEKCJA: PODSUMOWANIE I ŚCIĄGAWKA
+       ========================================================= */
+    .bottom-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .summary-card {
+      border-top: 4px solid var(--teal);
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+    }
+
+    .summary-tile {
+      background: #f8fafc;
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-md);
+      padding: 13px 15px;
+    }
+
+    .summary-tile-label {
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    .summary-tile-value {
+      font-size: 1.08rem;
+      font-weight: 800;
+      color: var(--text-main);
+      line-height: 1.45;
+    }
+
+    .summary-tile-value.mono {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .summary-tile-sub {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-top: 4px;
+      line-height: 1.4;
+    }
+
+    .type-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 11px;
+      border-radius: 999px;
+      font-size: 0.88rem;
+      font-weight: 800;
+    }
+
+    .pill-blue { background: var(--blue-bg); color: var(--blue-dark); border: 1px solid var(--blue-border); }
+    .pill-green { background: var(--green-bg); color: var(--green-dark); border: 1px solid var(--green-border); }
+    .pill-amber { background: var(--amber-bg); color: var(--amber-dark); border: 1px solid var(--amber-border); }
+    .pill-purple { background: var(--purple-bg); color: var(--purple-dark); border: 1px solid var(--purple-border); }
+
+    /* Ściągawka (<details>) */
+    .edu-details {
+      background: #f8fafc;
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+    }
+
+    .edu-details summary {
+      padding: 13px 16px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--text-main);
+      cursor: pointer;
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      user-select: none;
+      transition: background-color 0.15s;
+    }
+
+    .edu-details summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .edu-details summary:hover {
+      background: #f1f5f9;
+    }
+
+    .edu-details summary::after {
+      content: "▾";
+      font-size: 1.1rem;
+      color: var(--text-muted);
+      transition: transform 0.2s ease;
+    }
+
+    .edu-details[open] summary::after {
+      transform: rotate(180deg);
+    }
+
+    .edu-details-body {
+      padding: 16px 18px 20px;
+      border-top: 1px solid var(--border-soft);
+      background: #ffffff;
+    }
+
+    .cheat-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 16px;
+    }
+
+    .cheat-box {
+      background: #f8fafc;
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-sm);
+      padding: 13px 15px;
+      font-size: 0.88rem;
+      line-height: 1.55;
+    }
+
+    .cheat-box h3 {
+      font-size: 0.86rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      color: var(--blue);
+      margin-bottom: 8px;
+    }
+
+    .cheat-box ul,
+    .cheat-box ol {
+      padding-left: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    /* =========================================================
+       RESPONSYWNOŚĆ (TELEFON / TABLET)
+       ========================================================= */
+    @media (max-width: 600px) {
+      body {
+        padding: 14px 10px 34px;
+      }
+
+      .card {
+        padding: 15px;
+      }
+
+      .notebook-shell {
+        padding: 6px 6px 6px 26px;
+        min-height: 320px;
+      }
+
+      .notebook-shell::before {
+        left: 16px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-wrapper">
+    <!-- NAWIGACJA POWROTU DO MENU -->
+    <nav class="top-nav-bar" aria-label="Nawigacja główna">
+      <a href="index.html" target="_top" class="btn-back-menu" title="Wróć do menu głównego">← Menu</a>
+    </nav>
+
+    <!-- NAGŁÓWEK -->
+    <header class="app-header">
+      <div class="app-title-row">
+        <div class="app-logo" aria-hidden="true">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 18h18"></path>
+            <path d="M3 18a9 9 0 0 1 18 0"></path>
+            <line x1="12" y1="18" x2="17" y2="11"></line>
+          </svg>
+        </div>
+        <h1>Kątomierz — interaktywny pomiar i rysowanie kątów</h1>
+      </div>
+      <p class="app-subtitle">Narysuj kąt o dowolnej mierze (1°–180°) lub wylosuj kąt-zagadkę i zmierz go prawdziwym, półprzezroczystym kątomierzem, który możesz przesuwać i obracać.</p>
+    </header>
+
+    <main class="main-grid">
+      <!-- LEWY PANEL: TRYB PRACY, RYSOWANIE / ZGADYWANIE I STEROWANIE KĄTOMIERZEM -->
+      <section class="card" aria-label="Sterowanie kątem i kątomierzem">
+        <h2 class="card-title">1. Wybierz tryb i kąt</h2>
+
+        <!-- PRZEŁĄCZNIK TRYBU -->
+        <div class="mode-tabs" role="tablist" aria-label="Tryb pracy">
+          <button type="button" id="tab-quiz" class="mode-tab is-active" role="tab" aria-selected="true">🎯 Zmierz kąt (Quiz)</button>
+          <button type="button" id="tab-draw" class="mode-tab" role="tab" aria-selected="false">✏️ Narysuj kąt</button>
+        </div>
+
+        <!-- PANEL TRYBU QUIZ (LOSOWY KĄT DO ZMIERZENIA) -->
+        <div id="panel-quiz" class="control-group">
+          <div class="group-label-row">
+            <label for="guess-input">Odczytana miara kąta</label>
+            <span class="group-sub">wpisz wynik z kątomierza</span>
+          </div>
+          <div class="input-with-deg">
+            <input type="text" id="guess-input" class="num-input" inputmode="numeric" value="" placeholder="np. 55" autocomplete="off">
+            <span class="deg-unit">°</span>
+          </div>
+          <div class="action-row">
+            <button type="button" id="btn-check" class="btn btn-green">Sprawdź wynik</button>
+            <button type="button" id="btn-new-random" class="btn btn-secondary" title="Wylosuj nowy kąt o dowolnym położeniu">🎲 Nowy losowy</button>
+          </div>
+          <div id="quiz-feedback" class="feedback-box" role="status"></div>
+        </div>
+
+        <!-- PANEL TRYBU RYSOWANIA KĄTA O DOWOLNEJ MIERZE -->
+        <div id="panel-draw" class="control-group" style="display: none;">
+          <div class="group-label-row">
+            <label for="draw-input">Miara kąta do narysowania</label>
+            <span class="group-sub">od 1° do 180°</span>
+          </div>
+          <div class="input-with-deg">
+            <input type="text" id="draw-input" class="num-input" inputmode="numeric" value="65" placeholder="np. 65" autocomplete="off">
+            <span class="deg-unit">°</span>
+          </div>
+          <div class="action-row">
+            <button type="button" id="btn-draw-angle" class="btn btn-primary">Narysuj kąt</button>
+            <button type="button" id="btn-draw-random" class="btn btn-secondary" title="Wylosuj kąt">🎲 Losuj</button>
+          </div>
+          <div id="draw-feedback" class="feedback-box" role="alert"></div>
+
+          <div class="presets-label" style="margin-top: 12px;">Gotowe kąty szkolne:</div>
+          <div class="presets-grid" style="margin-bottom: 0;">
+            <button type="button" class="btn-preset" data-deg="30"><strong>30°</strong><span>ostry</span></button>
+            <button type="button" class="btn-preset" data-deg="45"><strong>45°</strong><span>ostry</span></button>
+            <button type="button" class="btn-preset" data-deg="60"><strong>60°</strong><span>ostry</span></button>
+            <button type="button" class="btn-preset" data-deg="90"><strong>90°</strong><span>prosty</span></button>
+            <button type="button" class="btn-preset" data-deg="120"><strong>120°</strong><span>rozwarty</span></button>
+            <button type="button" class="btn-preset" data-deg="150"><strong>150°</strong><span>rozwarty</span></button>
+          </div>
+        </div>
+
+        <!-- PRECYZYJNE STEROWANIE KĄTOMIERZEM -->
+        <div class="protractor-controls-box">
+          <div class="protractor-controls-title">
+            <span>Obrót i pozycja kątomierza</span>
+            <span id="rot-readout" class="rot-readout">Obrót: 0°</span>
+          </div>
+
+          <input type="range" id="rot-slider" class="rot-slider" min="0" max="359" step="1" value="0" aria-label="Obrót kątomierza w stopniach">
+
+          <div class="rot-buttons-row">
+            <button type="button" class="btn-rot" data-rot="-5" title="Obróć w lewo o 5°">↺ −5°</button>
+            <button type="button" class="btn-rot" data-rot="-1" title="Obróć w lewo o 1°">↺ −1°</button>
+            <button type="button" class="btn-rot" data-rot="1" title="Obróć w prawo o 1°">↻ +1°</button>
+            <button type="button" class="btn-rot" data-rot="5" title="Obróć w prawo o 5°">↻ +5°</button>
+          </div>
+
+          <div class="snap-buttons-row">
+            <button type="button" id="btn-snap-vertex" class="btn-snap" title="Przesuń środek kątomierza dokładnie na wierzchołek O">🎯 Na wierzchołek O</button>
+            <button type="button" id="btn-align-ray" class="btn-snap" title="Przyłóż linię 0° kątomierza do pierwszego ramienia kąta">📐 Przyłóż 0° do ramienia</button>
+          </div>
+        </div>
+
+        <!-- OPCJE WIDOKU -->
+        <div class="options-box">
+          <label class="toggle-label">
+            <input type="checkbox" id="opt-protractor" checked>
+            <span>Pokaż kątomierz na kartce</span>
+          </label>
+          <label class="toggle-label">
+            <input type="checkbox" id="opt-inner-scale" checked>
+            <span>Pokaż drugą (wewnętrzną) skalę na kątomierzu</span>
+          </label>
+          <label class="toggle-label">
+            <input type="checkbox" id="opt-reveal-measure">
+            <span>Podgląd miary kąta i rodzaju (w trybie Quiz)</span>
+          </label>
+        </div>
+      </section>
+
+      <!-- PRAWY PANEL: KARTKA W KRATKĘ Z INTERAKTYWNYM KĄTOMIERZEM SVG -->
+      <section class="card" aria-label="Kartka w kratkę z kątem i kątomierzem">
+        <div class="viz-top-row">
+          <h2 class="card-title" style="margin-bottom: 0;">2. Kartka w kratkę i kątomierz</h2>
+          <div class="badges-group">
+            <span id="align-status-pill" class="status-pill pill-free">Kątomierz poza wierzchołkiem</span>
+            <span id="angle-preview-pill" class="status-pill pill-info">Kąt: ukryty (zmierz!)</span>
+          </div>
+        </div>
+
+        <!-- KARTKA W KRATKĘ -->
+        <div id="notebook-shell" class="notebook-shell" aria-live="polite"></div>
+
+        <!-- WSKAZÓWKA INTERAKCJI -->
+        <div id="drag-hint-bar" class="drag-hint-bar">
+          <span aria-hidden="true">🧭</span>
+          <span id="drag-hint-text">Chwyć <strong>korpus kątomierza</strong>, aby przesunąć jego środek na wierzchołek <strong>O</strong>, a następnie chwyć <strong>zielony uchwyt obrotu</strong>, aby przyłożyć linię <strong>0°</strong> do ramienia kąta!</span>
+        </div>
+
+        <!-- INSTRUKCJA KROK PO KROKU -->
+        <div class="explanation-card">
+          <div class="explanation-title">Jak poprawnie zmierzyć kąt kątomierzem?</div>
+          <div class="explanation-body">
+            1. Przesuń kątomierz tak, aby jego <strong>środek (celownik)</strong> pokrył się dokładnie z <strong>wierzchołkiem kąta O</strong>.<br>
+            2. Obróć kątomierz zielonym uchwytem (lub suwakiem po lewej), aby <strong>linia bazowa 0°</strong> pokryła się z jednym z ramion kąta.<br>
+            3. Odczytaj liczbę stopni na skali w miejscu, przez które przechodzi <strong>drugie ramię kąta</strong> (zwróć uwagę, czy kąt jest ostry &lt; 90°, czy rozwarty &gt; 90°!).
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- DOLNA SEKCJA: PODSUMOWANIE I ŚCIĄGAWKA -->
+    <div class="bottom-stack">
+      <section id="summary-card" class="card summary-card" aria-label="Podsumowanie informacji o kącie">
+        <h2 class="card-title">Informacje o kącie</h2>
+
+        <div class="summary-grid">
+          <div class="summary-tile">
+            <div class="summary-tile-label">Miara kąta</div>
+            <div id="sum-measure" class="summary-tile-value mono">? (ukryta w trybie Quiz)</div>
+            <div id="sum-measure-sub" class="summary-tile-sub">Zmierz kąt i wpisz wynik po lewej stronie</div>
+          </div>
+
+          <div class="summary-tile">
+            <div class="summary-tile-label">Rodzaj kąta</div>
+            <div id="sum-type" class="summary-tile-value">?</div>
+            <div id="sum-type-sub" class="summary-tile-sub">Ostry, prosty, rozwarty lub półpełny</div>
+          </div>
+
+          <div class="summary-tile">
+            <div class="summary-tile-label">Kąt przyległy (180° − α)</div>
+            <div id="sum-supp" class="summary-tile-value mono">?</div>
+            <div class="summary-tile-sub">Suma kątów przyległych wynosi zawsze 180°</div>
+          </div>
+
+          <div class="summary-tile">
+            <div class="summary-tile-label">Położenie na kartce</div>
+            <div id="sum-orientation" class="summary-tile-value mono"></div>
+            <div id="sum-orientation-sub" class="summary-tile-sub">Kąt obrotu ramienia bazowego na kartce</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ŚCIĄGAWKA EDUKACYJNA -->
+      <section class="card" aria-label="Ściągawka matematyczna">
+        <details class="edu-details">
+          <summary>📘 Ściągawka: Rodzaje kątów i dwie skale na kątomierzu</summary>
+          <div class="edu-details-body">
+            <div class="cheat-grid">
+              <div class="cheat-box">
+                <h3>1. Podział kątów ze względu na miarę</h3>
+                <ul>
+                  <li><strong>Kąt ostry:</strong> ma miarę większą od <strong>0°</strong> i mniejszą od <strong>90°</strong> (np. 35°, 60°).</li>
+                  <li><strong>Kąt prosty:</strong> ma miarę dokładnie <strong>90°</strong> (ramiona są prostopadłe).</li>
+                  <li><strong>Kąt rozwarty:</strong> ma miarę większą od <strong>90°</strong> i mniejszą od <strong>180°</strong> (np. 120°, 155°).</li>
+                  <li><strong>Kąt półpełny:</strong> ma miarę dokładnie <strong>180°</strong> (ramiona tworzą linię prostą).</li>
+                </ul>
+              </div>
+
+              <div class="cheat-box">
+                <h3>2. Którą skalę na kątomierzu wybrać?</h3>
+                <p>Na szkolnym kątomierzu są <strong>dwie skale</strong> (od 0° do 180° w lewo i w prawo):</p>
+                <ul style="margin-top:6px;">
+                  <li>Patrz na to ramię kąta, do którego przyłożyłeś <strong>0°</strong> — odczytuj wynik ze skali, która na tym ramieniu zaczyna się od <strong>0°</strong> (a nie od 180°!).</li>
+                  <li>Zawsze na koniec oceń kąt „na oko”: jeśli kąt jest mniejszy niż narożnik kartki (ostry), wynik musi być <strong>mniejszy niż 90°</strong>.</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </details>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * KĄTOMIERZ — INTERAKTYWNY POMIAR I RYSOWANIE KĄTÓW
+     * 100% offline, bez zewnętrznych zależności.
+     * Półprzezroczysty kątomierz SVG z dwiema skalami (zewnętrzną i wewnętrzną),
+     * swobodnym przesuwaniem, płynnym obracaniem o 360° (mysz + dotyk + suwak),
+     * przyciąganiem magnetycznym do wierzchołka i ramienia oraz interaktywnym ramieniem w trybie rysowania.
+     */
+    (function () {
+      'use strict';
+
+      // =========================================================
+      // STAŁE GEOMETRYCZNE SCENY SVG
+      // =========================================================
+      const CANVAS_W = 640;
+      const CANVAS_H = 420;
+      const VERTEX_O = { x: 320, y: 245 }; // Wierzchołek kąta O na środku kartki
+      const RAY_LEN = 215;                   // Długość ramion kąta w px
+      const PROT_R = 168;                    // Zewnętrzny promień półkola kątomierza w px
+
+      // =========================================================
+      // STAN APLIKACJI
+      // =========================================================
+      const state = {
+        mode: 'quiz',          // 'quiz' | 'draw'
+        angleDeg: 55,          // Dokładna miara kąta w stopniach (1..180)
+        baseAngleDeg: 0,       // Kąt nachylenia pierwszego ramienia OA (w układzie matematycznym CCW od +X, 0..359)
+        quizSolved: false,     // Czy uczeń poprawnie odgadł kąt w trybie Quiz
+        revealInQuiz: false,   // Podgląd miary w trybie Quiz
+
+        // Położenie i obrót kątomierza
+        protX: 195,
+        protY: 325,
+        protRotDeg: 0,         // Obrót kątomierza w stopniach (0..359, CW w SVG)
+
+        // Opcje wyświetlania
+        showProtractor: true,
+        showInnerScale: true,
+
+        // Stan przeciągania
+        dragMode: null,        // 'move-prot' | 'rotate-prot' | 'drag-ray' | null
+        dragPointerId: null,
+        dragOffset: { x: 0, y: 0 },
+        svgEl: null
+      };
+
+      // =========================================================
+      // REFERENCJE DO ELEMENTÓW DOM
+      // =========================================================
+      const elTabQuiz = document.getElementById('tab-quiz');
+      const elTabDraw = document.getElementById('tab-draw');
+      const elPanelQuiz = document.getElementById('panel-quiz');
+      const elPanelDraw = document.getElementById('panel-draw');
+
+      const elGuessInput = document.getElementById('guess-input');
+      const elBtnCheck = document.getElementById('btn-check');
+      const elBtnNewRandom = document.getElementById('btn-new-random');
+      const elQuizFeedback = document.getElementById('quiz-feedback');
+
+      const elDrawInput = document.getElementById('draw-input');
+      const elBtnDrawAngle = document.getElementById('btn-draw-angle');
+      const elBtnDrawRandom = document.getElementById('btn-draw-random');
+      const elDrawFeedback = document.getElementById('draw-feedback');
+
+      const elRotReadout = document.getElementById('rot-readout');
+      const elRotSlider = document.getElementById('rot-slider');
+      const elBtnSnapVertex = document.getElementById('btn-snap-vertex');
+      const elBtnAlignRay = document.getElementById('btn-align-ray');
+
+      const elOptProtractor = document.getElementById('opt-protractor');
+      const elOptInnerScale = document.getElementById('opt-inner-scale');
+      const elOptRevealMeasure = document.getElementById('opt-reveal-measure');
+
+      const elAlignStatusPill = document.getElementById('align-status-pill');
+      const elAnglePreviewPill = document.getElementById('angle-preview-pill');
+      const elNotebookShell = document.getElementById('notebook-shell');
+
+      const elSumMeasure = document.getElementById('sum-measure');
+      const elSumMeasureSub = document.getElementById('sum-measure-sub');
+      const elSumType = document.getElementById('sum-type');
+      const elSumTypeSub = document.getElementById('sum-type-sub');
+      const elSumSupp = document.getElementById('sum-supp');
+      const elSumOrientation = document.getElementById('sum-orientation');
+      const elSumOrientationSub = document.getElementById('sum-orientation-sub');
+
+      // =========================================================
+      // FUNKCJE POMOCNICZE KĄTÓW I KLASYFIKACJI
+      // =========================================================
+
+      function norm360(deg) {
+        return ((deg % 360) + 360) % 360;
+      }
+
+      /**
+       * Najmniejsza różnica kątowa między dwoma kierunkami (0..180).
+       */
+      function angularDiff180(a, b) {
+        const d = Math.abs(norm360(a) - norm360(b));
+        return d > 180 ? 360 - d : d;
+      }
+
+      function classifyAngle(deg) {
+        if (deg < 90) {
+          return {
+            name: 'Kąt ostry',
+            pill: 'pill-green',
+            desc: `Miara ${deg}° jest większa od 0° i mniejsza od 90°.`
+          };
+        }
+        if (deg === 90) {
+          return {
+            name: 'Kąt prosty',
+            pill: 'pill-blue',
+            desc: 'Miara wynosi dokładnie 90° (ramiona są prostopadłe).'
+          };
+        }
+        if (deg < 180) {
+          return {
+            name: 'Kąt rozwarty',
+            pill: 'pill-amber',
+            desc: `Miara ${deg}° jest większa od 90° i mniejsza od 180°.`
+          };
+        }
+        return {
+          name: 'Kąt półpełny',
+          pill: 'pill-purple',
+          desc: 'Miara wynosi dokładnie 180° (ramiona tworzą linię prostą).'
+        };
+      }
+
+      /**
+       * Zwraca współrzędne końców ramion OA i OB na płótnie SVG.
+       * W układzie SVG oś Y rośnie w dół, więc kąt matematyczny `thetaDeg` (CCW od +X)
+       * odpowiada kierunkowi (cos(theta), -sin(theta)).
+       */
+      function getRayEndpoints() {
+        const radA = (state.baseAngleDeg * Math.PI) / 180;
+        const radB = ((state.baseAngleDeg + state.angleDeg) * Math.PI) / 180;
+
+        const ptA = {
+          x: VERTEX_O.x + RAY_LEN * Math.cos(radA),
+          y: VERTEX_O.y - RAY_LEN * Math.sin(radA)
+        };
+        const ptB = {
+          x: VERTEX_O.x + RAY_LEN * Math.cos(radB),
+          y: VERTEX_O.y - RAY_LEN * Math.sin(radB)
+        };
+        return { ptA, ptB, radA, radB };
+      }
+
+      // =========================================================
+      // RENDEROWANIE SCENY SVG (KĄT + PÓŁPRZEZROCZYSTY KĄTOMIERZ)
+      // =========================================================
+
+      function renderScene() {
+        const svgNS = 'http://www.w3.org/2000/svg';
+        const svg = document.createElementNS(svgNS, 'svg');
+        svg.setAttribute('class', 'stage-svg');
+        svg.setAttribute('viewBox', `0 0 ${CANVAS_W} ${CANVAS_H}`);
+        svg.setAttribute('role', 'img');
+        svg.setAttribute('aria-label', 'Kartka w kratkę z kątem i kątomierzem');
+
+        const { ptA, ptB } = getRayEndpoints();
+        const showMeasureNow = state.mode === 'draw' || state.quizSolved || state.revealInQuiz;
+
+        // ---------------------------------------------------------
+        // WARSTWA 1: NARYSOWANY KĄT AOB NA KARTCE W KRATKĘ
+        // ---------------------------------------------------------
+        const angleGroup = document.createElementNS(svgNS, 'g');
+
+        // Łuk kąta (wycinek) przy wierzchołku O
+        const arcR = 44;
+        const svgDirA = norm360(-state.baseAngleDeg);
+        const svgDirB = norm360(-(state.baseAngleDeg + state.angleDeg));
+
+        const arcStart = {
+          x: VERTEX_O.x + arcR * Math.cos((svgDirA * Math.PI) / 180),
+          y: VERTEX_O.y + arcR * Math.sin((svgDirA * Math.PI) / 180)
+        };
+        const arcEnd = {
+          x: VERTEX_O.x + arcR * Math.cos((svgDirB * Math.PI) / 180),
+          y: VERTEX_O.y + arcR * Math.sin((svgDirB * Math.PI) / 180)
+        };
+
+        if (state.angleDeg === 90) {
+          // Symbol kąta prostego (kwadracik z kropką)
+          const sq = 26;
+          const uAx = Math.cos((svgDirA * Math.PI) / 180);
+          const uAy = Math.sin((svgDirA * Math.PI) / 180);
+          const uBx = Math.cos((svgDirB * Math.PI) / 180);
+          const uBy = Math.sin((svgDirB * Math.PI) / 180);
+
+          const p1 = { x: VERTEX_O.x + uAx * sq, y: VERTEX_O.y + uAy * sq };
+          const p2 = { x: VERTEX_O.x + (uAx + uBx) * sq, y: VERTEX_O.y + (uAy + uBy) * sq };
+          const p3 = { x: VERTEX_O.x + uBx * sq, y: VERTEX_O.y + uBy * sq };
+
+          const poly = document.createElementNS(svgNS, 'polygon');
+          poly.setAttribute('points', `${VERTEX_O.x},${VERTEX_O.y} ${p1.x.toFixed(1)},${p1.y.toFixed(1)} ${p2.x.toFixed(1)},${p2.y.toFixed(1)} ${p3.x.toFixed(1)},${p3.y.toFixed(1)}`);
+          poly.setAttribute('fill', '#2563eb');
+          poly.setAttribute('fill-opacity', '0.14');
+          angleGroup.appendChild(poly);
+
+          const path = document.createElementNS(svgNS, 'path');
+          path.setAttribute('d', `M ${p1.x.toFixed(1)} ${p1.y.toFixed(1)} L ${p2.x.toFixed(1)} ${p2.y.toFixed(1)} L ${p3.x.toFixed(1)} ${p3.y.toFixed(1)}`);
+          path.setAttribute('fill', 'none');
+          path.setAttribute('stroke', '#2563eb');
+          path.setAttribute('stroke-width', '2.4');
+          angleGroup.appendChild(path);
+
+          const dot = document.createElementNS(svgNS, 'circle');
+          dot.setAttribute('cx', (VERTEX_O.x + (uAx + uBx) * sq * 0.48).toFixed(1));
+          dot.setAttribute('cy', (VERTEX_O.y + (uAy + uBy) * sq * 0.48).toFixed(1));
+          dot.setAttribute('r', '2.5');
+          dot.setAttribute('fill', '#2563eb');
+          angleGroup.appendChild(dot);
+        } else {
+          // Łuk kąta (w kierunku CCW matematycznym = sweep 0 w SVG)
+          const sector = document.createElementNS(svgNS, 'path');
+          sector.setAttribute('d', `M ${VERTEX_O.x} ${VERTEX_O.y} L ${arcStart.x.toFixed(1)} ${arcStart.y.toFixed(1)} A ${arcR} ${arcR} 0 0 0 ${arcEnd.x.toFixed(1)} ${arcEnd.y.toFixed(1)} Z`);
+          sector.setAttribute('fill', '#2563eb');
+          sector.setAttribute('fill-opacity', '0.13');
+          angleGroup.appendChild(sector);
+
+          const arc = document.createElementNS(svgNS, 'path');
+          arc.setAttribute('d', `M ${arcStart.x.toFixed(1)} ${arcStart.y.toFixed(1)} A ${arcR} ${arcR} 0 0 0 ${arcEnd.x.toFixed(1)} ${arcEnd.y.toFixed(1)}`);
+          arc.setAttribute('fill', 'none');
+          arc.setAttribute('stroke', '#2563eb');
+          arc.setAttribute('stroke-width', '2.5');
+          angleGroup.appendChild(arc);
+        }
+
+        // Etykieta miary kąta wewnątrz łuku (widoczna po odgadnięciu lub w trybie Narysuj kąt)
+        if (showMeasureNow) {
+          const midRad = ((state.baseAngleDeg + state.angleDeg / 2) * Math.PI) / 180;
+          const lblDist = state.angleDeg < 30 ? 78 : 64;
+          const lx = VERTEX_O.x + lblDist * Math.cos(midRad);
+          const ly = VERTEX_O.y - lblDist * Math.sin(midRad);
+
+          const mTxt = document.createElementNS(svgNS, 'text');
+          mTxt.setAttribute('x', lx.toFixed(1));
+          mTxt.setAttribute('y', ly.toFixed(1));
+          mTxt.setAttribute('text-anchor', 'middle');
+          mTxt.setAttribute('dominant-baseline', 'central');
+          mTxt.setAttribute('font-family', 'ui-monospace, monospace');
+          mTxt.setAttribute('font-size', '14.5');
+          mTxt.setAttribute('font-weight', '900');
+          mTxt.setAttribute('fill', '#1d4ed8');
+          mTxt.setAttribute('paint-order', 'stroke');
+          mTxt.setAttribute('stroke', '#fffef9');
+          mTxt.setAttribute('stroke-width', '5');
+          mTxt.textContent = `${state.angleDeg}°`;
+          angleGroup.appendChild(mTxt);
+        }
+
+        // Grot strzałki na końcu półprostej
+        const drawRayLine = (endPt, color) => {
+          const line = document.createElementNS(svgNS, 'line');
+          line.setAttribute('x1', String(VERTEX_O.x));
+          line.setAttribute('y1', String(VERTEX_O.y));
+          line.setAttribute('x2', endPt.x.toFixed(1));
+          line.setAttribute('y2', endPt.y.toFixed(1));
+          line.setAttribute('stroke', color);
+          line.setAttribute('stroke-width', '3.8');
+          line.setAttribute('stroke-linecap', 'round');
+          angleGroup.appendChild(line);
+
+          // Mały grot półprostej
+          const ang = Math.atan2(endPt.y - VERTEX_O.y, endPt.x - VERTEX_O.x);
+          const arrowLen = 11;
+          const a1 = ang + Math.PI * 0.84;
+          const a2 = ang - Math.PI * 0.84;
+          const arrow = document.createElementNS(svgNS, 'path');
+          arrow.setAttribute('d', `M ${(endPt.x + arrowLen * Math.cos(a1)).toFixed(1)} ${(endPt.y + arrowLen * Math.sin(a1)).toFixed(1)} L ${endPt.x.toFixed(1)} ${endPt.y.toFixed(1)} L ${(endPt.x + arrowLen * Math.cos(a2)).toFixed(1)} ${(endPt.y + arrowLen * Math.sin(a2)).toFixed(1)}`);
+          arrow.setAttribute('fill', 'none');
+          arrow.setAttribute('stroke', color);
+          arrow.setAttribute('stroke-width', '3');
+          arrow.setAttribute('stroke-linecap', 'round');
+          arrow.setAttribute('stroke-linejoin', 'round');
+          angleGroup.appendChild(arrow);
+        };
+
+        drawRayLine(ptA, '#1e3a8a'); // Ramię bazowe OA
+        drawRayLine(ptB, '#2563eb'); // Drugie ramię OB
+
+        // Interaktywny uchwyt na końcu ramienia OB w trybie „Narysuj kąt”
+        if (state.mode === 'draw') {
+          const rayHandleG = document.createElementNS(svgNS, 'g');
+          rayHandleG.setAttribute('class', 'ray-handle' + (state.dragMode === 'drag-ray' ? ' is-dragging' : ''));
+          rayHandleG.setAttribute('title', 'Przeciągnij, aby zmienić miarę kąta');
+
+          const hit = document.createElementNS(svgNS, 'circle');
+          hit.setAttribute('cx', ptB.x.toFixed(1));
+          hit.setAttribute('cy', ptB.y.toFixed(1));
+          hit.setAttribute('r', '20');
+          hit.setAttribute('fill', 'transparent');
+          rayHandleG.appendChild(hit);
+
+          const halo = document.createElementNS(svgNS, 'circle');
+          halo.setAttribute('class', 'ray-halo');
+          halo.setAttribute('cx', ptB.x.toFixed(1));
+          halo.setAttribute('cy', ptB.y.toFixed(1));
+          halo.setAttribute('r', '13');
+          halo.setAttribute('fill', '#2563eb');
+          rayHandleG.appendChild(halo);
+
+          const knob = document.createElementNS(svgNS, 'circle');
+          knob.setAttribute('cx', ptB.x.toFixed(1));
+          knob.setAttribute('cy', ptB.y.toFixed(1));
+          knob.setAttribute('r', '6');
+          knob.setAttribute('fill', '#2563eb');
+          knob.setAttribute('stroke', '#ffffff');
+          knob.setAttribute('stroke-width', '2');
+          rayHandleG.appendChild(knob);
+
+          rayHandleG.addEventListener('pointerdown', (e) => {
+            if (e.button !== undefined && e.button !== 0 && e.pointerType === 'mouse') return;
+            e.preventDefault();
+            e.stopPropagation();
+            state.dragMode = 'drag-ray';
+            state.dragPointerId = e.pointerId;
+            if (rayHandleG.setPointerCapture) {
+              try { rayHandleG.setPointerCapture(e.pointerId); } catch (_) {}
+            }
+          });
+
+          angleGroup.appendChild(rayHandleG);
+        }
+
+        // Punkt wierzchołka O i podpis
+        const oDot = document.createElementNS(svgNS, 'circle');
+        oDot.setAttribute('cx', String(VERTEX_O.x));
+        oDot.setAttribute('cy', String(VERTEX_O.y));
+        oDot.setAttribute('r', '5.5');
+        oDot.setAttribute('fill', '#dc2626');
+        oDot.setAttribute('stroke', '#ffffff');
+        oDot.setAttribute('stroke-width', '2');
+        angleGroup.appendChild(oDot);
+
+        const oLbl = document.createElementNS(svgNS, 'text');
+        oLbl.setAttribute('x', String(VERTEX_O.x - 16));
+        oLbl.setAttribute('y', String(VERTEX_O.y + 18));
+        oLbl.setAttribute('text-anchor', 'middle');
+        oLbl.setAttribute('font-family', 'system-ui, sans-serif');
+        oLbl.setAttribute('font-size', '15');
+        oLbl.setAttribute('font-weight', '900');
+        oLbl.setAttribute('fill', '#0f172a');
+        oLbl.setAttribute('paint-order', 'stroke');
+        oLbl.setAttribute('stroke', '#fffef9');
+        oLbl.setAttribute('stroke-width', '4.5');
+        oLbl.textContent = 'O';
+        angleGroup.appendChild(oLbl);
+
+        svg.appendChild(angleGroup);
+
+        // ---------------------------------------------------------
+        // WARSTWA 2: PÓŁPRZEZROCZYSTY, OBRACALNY KĄTOMIERZ SVG
+        // ---------------------------------------------------------
+        if (state.showProtractor) {
+          const protG = document.createElementNS(svgNS, 'g');
+          protG.setAttribute('transform', `translate(${state.protX.toFixed(1)}, ${state.protY.toFixed(1)}) rotate(${state.protRotDeg.toFixed(2)})`);
+
+          // Korpus kątomierza (półkole + prostokątna podstawa z celownikiem)
+          const bodyG = document.createElementNS(svgNS, 'g');
+          bodyG.setAttribute('class', 'protractor-body-drag' + (state.dragMode === 'move-prot' ? ' is-dragging' : ''));
+
+          const baseDepth = 26;
+          const bodyPath = document.createElementNS(svgNS, 'path');
+          bodyPath.setAttribute(
+            'd',
+            `M ${-PROT_R} ${baseDepth} L ${-PROT_R} 0 A ${PROT_R} ${PROT_R} 0 0 1 ${PROT_R} 0 L ${PROT_R} ${baseDepth} Z`
+          );
+          bodyPath.setAttribute('fill', 'rgba(224, 242, 254, 0.56)');
+          bodyPath.setAttribute('stroke', '#0284c7');
+          bodyPath.setAttribute('stroke-width', '2.2');
+          bodyG.appendChild(bodyPath);
+
+          // Wewnętrzne wycięcie (okienko ułatwiające podgląd kartki)
+          const innerWinR = 72;
+          const winPath = document.createElementNS(svgNS, 'path');
+          winPath.setAttribute(
+            'd',
+            `M ${-innerWinR} 0 A ${innerWinR} ${innerWinR} 0 0 1 ${innerWinR} 0 Z`
+          );
+          winPath.setAttribute('fill', 'rgba(255, 255, 255, 0.34)');
+          winPath.setAttribute('stroke', '#7dd3fc');
+          winPath.setAttribute('stroke-width', '1.4');
+          bodyG.appendChild(winPath);
+
+          // Linia bazowa 0° — 180° przechodząca dokładnie przez środek celownika (0, 0)
+          const baseLine = document.createElementNS(svgNS, 'line');
+          baseLine.setAttribute('x1', String(-PROT_R));
+          baseLine.setAttribute('y1', '0');
+          baseLine.setAttribute('x2', String(PROT_R));
+          baseLine.setAttribute('y2', '0');
+          baseLine.setAttribute('stroke', '#0369a1');
+          baseLine.setAttribute('stroke-width', '1.8');
+          bodyG.appendChild(baseLine);
+
+          // Linia pionowa 90° (od środka do góry)
+          const line90 = document.createElementNS(svgNS, 'line');
+          line90.setAttribute('x1', '0');
+          line90.setAttribute('y1', '0');
+          line90.setAttribute('x2', '0');
+          line90.setAttribute('y2', String(-PROT_R));
+          line90.setAttribute('stroke', '#0284c7');
+          line90.setAttribute('stroke-width', '1.3');
+          line90.setAttribute('stroke-dasharray', '4 3');
+          bodyG.appendChild(line90);
+
+          // Podziałka kątowa co 1°, 5° i 10° + opisy skali zewnętrznej i wewnętrznej
+          for (let deg = 0; deg <= 180; deg++) {
+            const rad = (deg * Math.PI) / 180;
+            // Kąt 0° po prawej (+X), 90° u góry (-Y), 180° po lewej (-X)
+            const cosA = Math.cos(rad);
+            const sinA = Math.sin(rad);
+
+            const isMajor = deg % 10 === 0;
+            const isMid = !isMajor && deg % 5 === 0;
+            const tickLen = isMajor ? 15 : (isMid ? 10 : 6);
+
+            const rOuter = PROT_R;
+            const rInner = PROT_R - tickLen;
+
+            const tick = document.createElementNS(svgNS, 'line');
+            tick.setAttribute('x1', (rOuter * cosA).toFixed(2));
+            tick.setAttribute('y1', (-rOuter * sinA).toFixed(2));
+            tick.setAttribute('x2', (rInner * cosA).toFixed(2));
+            tick.setAttribute('y2', (-rInner * sinA).toFixed(2));
+            tick.setAttribute('stroke', isMajor ? '#0f172a' : (isMid ? '#334155' : '#64748b'));
+            tick.setAttribute('stroke-width', isMajor ? '1.6' : (isMid ? '1.1' : '0.75'));
+            bodyG.appendChild(tick);
+
+            if (isMajor) {
+              // Skala zewnętrzna (0° po prawej -> 180° po lewej, kierunek przeciwny do wskazówek zegara)
+              const rTextOuter = PROT_R - 25;
+              const txOut = rTextOuter * cosA;
+              const tyOut = -rTextOuter * sinA;
+              const rotText = 90 - deg;
+
+              const txtOut = document.createElementNS(svgNS, 'text');
+              txtOut.setAttribute('x', txOut.toFixed(1));
+              txtOut.setAttribute('y', tyOut.toFixed(1));
+              txtOut.setAttribute('transform', `rotate(${rotText} ${txOut.toFixed(1)} ${tyOut.toFixed(1)})`);
+              txtOut.setAttribute('text-anchor', 'middle');
+              txtOut.setAttribute('dominant-baseline', 'central');
+              txtOut.setAttribute('font-family', 'ui-monospace, monospace');
+              txtOut.setAttribute('font-size', deg === 90 ? '11.5' : '10');
+              txtOut.setAttribute('font-weight', deg === 90 ? '900' : '800');
+              txtOut.setAttribute('fill', deg === 90 ? '#dc2626' : '#1e3a8a');
+              txtOut.textContent = String(deg);
+              bodyG.appendChild(txtOut);
+
+              // Skala wewnętrzna (0° po lewej -> 180° po prawej, kierunek zgodny ze wskazówkami zegara)
+              if (state.showInnerScale && deg !== 90) {
+                const rTextInner = PROT_R - 41;
+                const txIn = rTextInner * cosA;
+                const tyIn = -rTextInner * sinA;
+
+                const txtIn = document.createElementNS(svgNS, 'text');
+                txtIn.setAttribute('x', txIn.toFixed(1));
+                txtIn.setAttribute('y', tyIn.toFixed(1));
+                txtIn.setAttribute('transform', `rotate(${rotText} ${txIn.toFixed(1)} ${tyIn.toFixed(1)})`);
+                txtIn.setAttribute('text-anchor', 'middle');
+                txtIn.setAttribute('dominant-baseline', 'central');
+                txtIn.setAttribute('font-family', 'ui-monospace, monospace');
+                txtIn.setAttribute('font-size', '9');
+                txtIn.setAttribute('font-weight', '700');
+                txtIn.setAttribute('fill', '#b45309');
+                txtIn.textContent = String(180 - deg);
+                bodyG.appendChild(txtIn);
+              }
+            }
+          }
+
+          // Celownik środka kątomierza w punkcie (0, 0)
+          const centerRing = document.createElementNS(svgNS, 'circle');
+          centerRing.setAttribute('cx', '0');
+          centerRing.setAttribute('cy', '0');
+          centerRing.setAttribute('r', '7.5');
+          centerRing.setAttribute('fill', '#ffffff');
+          centerRing.setAttribute('stroke', '#dc2626');
+          centerRing.setAttribute('stroke-width', '2');
+          bodyG.appendChild(centerRing);
+
+          const centerCrossH = document.createElementNS(svgNS, 'line');
+          centerCrossH.setAttribute('x1', '-11');
+          centerCrossH.setAttribute('y1', '0');
+          centerCrossH.setAttribute('x2', '11');
+          centerCrossH.setAttribute('y2', '0');
+          centerCrossH.setAttribute('stroke', '#dc2626');
+          centerCrossH.setAttribute('stroke-width', '1.6');
+          bodyG.appendChild(centerCrossH);
+
+          const centerCrossV = document.createElementNS(svgNS, 'line');
+          centerCrossV.setAttribute('x1', '0');
+          centerCrossV.setAttribute('y1', '-11');
+          centerCrossV.setAttribute('x2', '0');
+          centerCrossV.setAttribute('y2', '11');
+          centerCrossV.setAttribute('stroke', '#dc2626');
+          centerCrossV.setAttribute('stroke-width', '1.6');
+          bodyG.appendChild(centerCrossV);
+
+          // Napis pomocniczy na dolnej belce kątomierza
+          const brandLbl = document.createElementNS(svgNS, 'text');
+          brandLbl.setAttribute('x', '0');
+          brandLbl.setAttribute('y', '16');
+          brandLbl.setAttribute('text-anchor', 'middle');
+          brandLbl.setAttribute('font-family', 'system-ui, sans-serif');
+          brandLbl.setAttribute('font-size', '10');
+          brandLbl.setAttribute('font-weight', '800');
+          brandLbl.setAttribute('fill', '#0369a1');
+          brandLbl.textContent = 'KĄTOMIERZ (przeciągnij)';
+          bodyG.appendChild(brandLbl);
+
+          // Rozpoczęcie przesuwania kątomierza (mysz / dotyk)
+          bodyG.addEventListener('pointerdown', (e) => {
+            if (e.button !== undefined && e.button !== 0 && e.pointerType === 'mouse') return;
+            e.preventDefault();
+            e.stopPropagation();
+            const pt = clientToSvg(svg, e.clientX, e.clientY);
+            state.dragMode = 'move-prot';
+            state.dragPointerId = e.pointerId;
+            state.dragOffset = { x: pt.x - state.protX, y: pt.y - state.protY };
+            if (bodyG.setPointerCapture) {
+              try { bodyG.setPointerCapture(e.pointerId); } catch (_) {}
+            }
+          });
+
+          protG.appendChild(bodyG);
+
+          // Uchwyt obrotu kątomierza (na górze przy 90°, wysunięty nad łuk)
+          const handleY = -(PROT_R + 22);
+          const rotHandleG = document.createElementNS(svgNS, 'g');
+          rotHandleG.setAttribute('class', 'protractor-rot-handle' + (state.dragMode === 'rotate-prot' ? ' is-dragging' : ''));
+          rotHandleG.setAttribute('title', 'Chwyć i obracaj kątomierz');
+
+          const stem = document.createElementNS(svgNS, 'line');
+          stem.setAttribute('x1', '0');
+          stem.setAttribute('y1', String(-PROT_R));
+          stem.setAttribute('x2', '0');
+          stem.setAttribute('y2', String(handleY));
+          stem.setAttribute('stroke', '#0d9488');
+          stem.setAttribute('stroke-width', '2.5');
+          rotHandleG.appendChild(stem);
+
+          const hitR = document.createElementNS(svgNS, 'circle');
+          hitR.setAttribute('cx', '0');
+          hitR.setAttribute('cy', String(handleY));
+          hitR.setAttribute('r', '22');
+          hitR.setAttribute('fill', 'transparent');
+          rotHandleG.appendChild(hitR);
+
+          const haloR = document.createElementNS(svgNS, 'circle');
+          haloR.setAttribute('class', 'rot-halo');
+          haloR.setAttribute('cx', '0');
+          haloR.setAttribute('cy', String(handleY));
+          haloR.setAttribute('r', '15');
+          haloR.setAttribute('fill', '#0d9488');
+          rotHandleG.appendChild(haloR);
+
+          const knobR = document.createElementNS(svgNS, 'circle');
+          knobR.setAttribute('cx', '0');
+          knobR.setAttribute('cy', String(handleY));
+          knobR.setAttribute('r', '9.5');
+          knobR.setAttribute('fill', '#0d9488');
+          knobR.setAttribute('stroke', '#ffffff');
+          knobR.setAttribute('stroke-width', '2');
+          rotHandleG.appendChild(knobR);
+
+          const rotIcon = document.createElementNS(svgNS, 'text');
+          rotIcon.setAttribute('x', '0');
+          rotIcon.setAttribute('y', String(handleY));
+          rotIcon.setAttribute('text-anchor', 'middle');
+          rotIcon.setAttribute('dominant-baseline', 'central');
+          rotIcon.setAttribute('font-size', '11');
+          rotIcon.setAttribute('font-weight', '900');
+          rotIcon.setAttribute('fill', '#ffffff');
+          rotIcon.textContent = '↻';
+          rotHandleG.appendChild(rotIcon);
+
+          rotHandleG.addEventListener('pointerdown', (e) => {
+            if (e.button !== undefined && e.button !== 0 && e.pointerType === 'mouse') return;
+            e.preventDefault();
+            e.stopPropagation();
+            state.dragMode = 'rotate-prot';
+            state.dragPointerId = e.pointerId;
+            if (rotHandleG.setPointerCapture) {
+              try { rotHandleG.setPointerCapture(e.pointerId); } catch (_) {}
+            }
+          });
+
+          protG.appendChild(rotHandleG);
+          svg.appendChild(protG);
+        }
+
+        elNotebookShell.innerHTML = '';
+        elNotebookShell.appendChild(svg);
+        state.svgEl = svg;
+
+        updateStatusAndSummary();
+      }
+
+      // =========================================================
+      // PRZECIĄGANIE I OBRACANIE KĄTOMIERZA (POINTER EVENTS)
+      // =========================================================
+
+      function clientToSvg(svgEl, clientX, clientY) {
+        const rect = svgEl.getBoundingClientRect();
+        if (rect.width <= 0 || rect.height <= 0) return { x: 0, y: 0 };
+        return {
+          x: ((clientX - rect.left) / rect.width) * CANVAS_W,
+          y: ((clientY - rect.top) / rect.height) * CANVAS_H
+        };
+      }
+
+      function handlePointerMove(e) {
+        if (!state.dragMode || !state.svgEl) return;
+        if (state.dragPointerId !== null && e.pointerId !== state.dragPointerId) return;
+
+        const pt = clientToSvg(state.svgEl, e.clientX, e.clientY);
+
+        if (state.dragMode === 'move-prot') {
+          let nx = pt.x - state.dragOffset.x;
+          let ny = pt.y - state.dragOffset.y;
+
+          // Delikatne przyciąganie magnetyczne środka kątomierza do wierzchołka O (w promieniu 14 px)
+          if (Math.hypot(nx - VERTEX_O.x, ny - VERTEX_O.y) < 14) {
+            nx = VERTEX_O.x;
+            ny = VERTEX_O.y;
+          } else {
+            nx = Math.max(40, Math.min(CANVAS_W - 40, nx));
+            ny = Math.max(40, Math.min(CANVAS_H - 40, ny));
+          }
+
+          state.protX = nx;
+          state.protY = ny;
+          renderScene();
+        } else if (state.dragMode === 'rotate-prot') {
+          // Uchwyt znajduje się na kierunku -Y (czyli pod kątem -90° w lokalnym układzie kątomierza)
+          const angleToPointerDeg = (Math.atan2(pt.y - state.protY, pt.x - state.protX) * 180) / Math.PI;
+          let rot = norm360(Math.round(angleToPointerDeg + 90));
+
+          // Delikatne przyciąganie linii 0° lub 180° do ramion kąta (w promieniu 2°)
+          const rayADirSvg = norm360(-state.baseAngleDeg);
+          const rayBDirSvg = norm360(-(state.baseAngleDeg + state.angleDeg));
+          const candidates = [
+            rayADirSvg,
+            norm360(rayADirSvg + 180),
+            rayBDirSvg,
+            norm360(rayBDirSvg + 180)
+          ];
+          for (const cand of candidates) {
+            if (angularDiff180(rot, cand) <= 2) {
+              rot = Math.round(cand) % 360;
+              break;
+            }
+          }
+
+          state.protRotDeg = rot;
+          syncRotationControls();
+          renderScene();
+        } else if (state.dragMode === 'drag-ray' && state.mode === 'draw') {
+          // Przeciąganie drugiego ramienia OB w trybie „Narysuj kąt”
+          const mathAngle = norm360((-Math.atan2(pt.y - VERTEX_O.y, pt.x - VERTEX_O.x) * 180) / Math.PI);
+          let diff = norm360(mathAngle - state.baseAngleDeg);
+          if (diff > 270) diff = 1;
+          else if (diff > 180) diff = 180;
+          const clampedDeg = Math.max(1, Math.min(180, Math.round(diff)));
+
+          state.angleDeg = clampedDeg;
+          elDrawInput.value = String(clampedDeg);
+          renderScene();
+        }
+      }
+
+      function handlePointerUp(e) {
+        if (!state.dragMode) return;
+        if (state.dragPointerId !== null && e.pointerId !== state.dragPointerId) return;
+        state.dragMode = null;
+        state.dragPointerId = null;
+        renderScene();
+      }
+
+      window.addEventListener('pointermove', handlePointerMove);
+      window.addEventListener('pointerup', handlePointerUp);
+      window.addEventListener('pointercancel', handlePointerUp);
+
+      // =========================================================
+      // AKTUALIZACJA STATUSÓW, PODSUMOWANIA I KONTROLEK
+      // =========================================================
+
+      function syncRotationControls() {
+        const r = Math.round(norm360(state.protRotDeg));
+        elRotSlider.value = String(r);
+        elRotReadout.textContent = `Obrót: ${r}°`;
+      }
+
+      function updateStatusAndSummary() {
+        syncRotationControls();
+
+        // Sprawdzenie, czy kątomierz leży na wierzchołku O i czy linia 0°/180° pokrywa się z którymś ramieniem
+        const atVertex = Math.hypot(state.protX - VERTEX_O.x, state.protY - VERTEX_O.y) <= 6;
+        const rayADirSvg = norm360(-state.baseAngleDeg);
+        const rayBDirSvg = norm360(-(state.baseAngleDeg + state.angleDeg));
+        const alignedWithRay =
+          angularDiff180(state.protRotDeg, rayADirSvg) <= 1.5 ||
+          angularDiff180(state.protRotDeg, norm360(rayADirSvg + 180)) <= 1.5 ||
+          angularDiff180(state.protRotDeg, rayBDirSvg) <= 1.5 ||
+          angularDiff180(state.protRotDeg, norm360(rayBDirSvg + 180)) <= 1.5;
+
+        if (atVertex && alignedWithRay) {
+          elAlignStatusPill.className = 'status-pill pill-aligned';
+          elAlignStatusPill.textContent = '✓ Kątomierz przyłożony idealnie!';
+        } else if (atVertex) {
+          elAlignStatusPill.className = 'status-pill pill-free';
+          elAlignStatusPill.textContent = 'Środek na wierzchołku — ustaw 0° na ramieniu';
+        } else {
+          elAlignStatusPill.className = 'status-pill pill-free';
+          elAlignStatusPill.textContent = 'Przesuń środek kątomierza na punkt O';
+        }
+
+        const showMeasureNow = state.mode === 'draw' || state.quizSolved || state.revealInQuiz;
+        const clsInfo = classifyAngle(state.angleDeg);
+
+        if (showMeasureNow) {
+          elAnglePreviewPill.className = 'status-pill pill-aligned';
+          elAnglePreviewPill.textContent = `Miara kąta: ${state.angleDeg}° (${clsInfo.name.toLowerCase()})`;
+
+          elSumMeasure.textContent = `${state.angleDeg}°`;
+          elSumMeasureSub.textContent = state.mode === 'quiz'
+            ? 'Odgadnięto / odsłonięto w trybie Quiz'
+            : 'Narysowany kąt na kartce';
+
+          elSumType.innerHTML = `<span class="type-pill ${clsInfo.pill}">${clsInfo.name}</span>`;
+          elSumTypeSub.textContent = clsInfo.desc;
+
+          const supp = 180 - state.angleDeg;
+          elSumSupp.textContent = `${supp}°`;
+        } else {
+          elAnglePreviewPill.className = 'status-pill pill-info';
+          elAnglePreviewPill.textContent = 'Kąt-zagadka: zmierz kątomierzem!';
+
+          elSumMeasure.textContent = '? (ukryta w trybie Quiz)';
+          elSumMeasureSub.textContent = 'Zmierz kąt kątomierzem i wpisz wynik po lewej';
+
+          elSumType.innerHTML = `<span class="type-pill pill-blue">Do rozpoznania</span>`;
+          elSumTypeSub.textContent = 'Sprawdź, czy kąt jest mniejszy, równy czy większy od 90°';
+
+          elSumSupp.textContent = '?';
+        }
+
+        elSumOrientation.textContent = `${state.baseAngleDeg}°`;
+        elSumOrientationSub.textContent = state.baseAngleDeg === 0
+          ? 'Ramię bazowe leży poziomo'
+          : 'Ramię bazowe obrócone — użyj obrotu kątomierza!';
+      }
+
+      // =========================================================
+      // LOGIKA TRYBÓW: QUIZ (LOSOWY KĄT) I NARYSUJ KĄT
+      // =========================================================
+
+      function showBoxMessage(el, html, type) {
+        if (!html) {
+          el.className = 'feedback-box';
+          el.innerHTML = '';
+          return;
+        }
+        el.innerHTML = html;
+        el.className = `feedback-box visible ${type}`;
+      }
+
+      function generateRandomAngleTask(rotateBase = true) {
+        // Losujemy kąt z zakresu 15°..170° (z naciskiem na wielokrotności 5° oraz czasem pojedyncze stopnie)
+        const niceAngles = [
+          15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85,
+          90, 95, 100, 105, 110, 115, 120, 125, 130, 135, 140, 145, 150, 155, 160, 165,
+          28, 37, 52, 68, 74, 112, 128, 142, 158
+        ];
+        let newDeg = niceAngles[Math.floor(Math.random() * niceAngles.length)];
+        if (newDeg === state.angleDeg) {
+          newDeg = niceAngles[(niceAngles.indexOf(newDeg) + 3) % niceAngles.length];
+        }
+
+        state.angleDeg = newDeg;
+        state.quizSolved = false;
+
+        if (rotateBase) {
+          // Losowe pochylenie pierwszego ramienia (np. 0°, 15°, 25°, 35°, 340°, 350°), aby zmotywować do obrotu kątomierza
+          const baseOptions = [0, 0, 15, 20, 30, 40, 330, 340, 350];
+          state.baseAngleDeg = baseOptions[Math.floor(Math.random() * baseOptions.length)];
+        }
+
+        // Odsunięcie kątomierza obok kąta, aby uczeń samodzielnie go przyłożył i obrócił
+        state.protX = 180;
+        state.protY = 345;
+        state.protRotDeg = 0;
+
+        elGuessInput.value = '';
+        elGuessInput.classList.remove('is-invalid');
+        showBoxMessage(elQuizFeedback, '', '');
+        renderScene();
+      }
+
+      function handleCheckQuizAnswer() {
+        const raw = elGuessInput.value.trim().replace(/\s+/g, '').replace('°', '');
+        if (raw === '' || !/^\d+$/.test(raw)) {
+          elGuessInput.classList.add('is-invalid');
+          showBoxMessage(elQuizFeedback, 'Wpisz odczytaną liczbę stopni (liczbę całkowitą od <strong>1</strong> do <strong>180</strong>).', 'is-error');
+          return;
+        }
+
+        const guess = Number(raw);
+        if (guess < 1 || guess > 180) {
+          elGuessInput.classList.add('is-invalid');
+          showBoxMessage(elQuizFeedback, 'Miara kąta musi mieścić się w przedziale od <strong>1°</strong> do <strong>180°</strong>.', 'is-error');
+          return;
+        }
+
+        elGuessInput.classList.remove('is-invalid');
+        const diff = Math.abs(guess - state.angleDeg);
+        const supp = 180 - state.angleDeg;
+
+        if (diff === 0) {
+          state.quizSolved = true;
+          const cls = classifyAngle(state.angleDeg);
+          showBoxMessage(
+            elQuizFeedback,
+            `🎉 <strong>Brawo! Idealny pomiar!</strong> Kąt ma miarę <strong>${state.angleDeg}°</strong> (${cls.name.toLowerCase()}).`,
+            'is-success'
+          );
+          renderScene();
+        } else if (diff <= 2) {
+          state.quizSolved = true;
+          showBoxMessage(
+            elQuizFeedback,
+            `👏 <strong>Świetnie! Bardzo blisko!</strong> Twoja odpowiedź to <strong>${guess}°</strong>, a dokładna miara kąta wynosi <strong>${state.angleDeg}°</strong> (różnica tylko ${diff}°).`,
+            'is-success'
+          );
+          renderScene();
+        } else if (Math.abs(guess - supp) <= 2 && state.angleDeg !== 90) {
+          showBoxMessage(
+            elQuizFeedback,
+            `💡 <strong>Uwaga — odczytano z niewłaściwej skali kątomierza!</strong> Wpisano <strong>${guess}°</strong> (czyli 180° − ${state.angleDeg}°). Spójrz na drugie rzędy liczb na skali — zaczynając od <strong>0°</strong> na ramieniu bazowym!`,
+            'is-warn'
+          );
+        } else {
+          const hintDir = guess < state.angleDeg ? 'za mały' : 'za duży';
+          showBoxMessage(
+            elQuizFeedback,
+            `❌ Twój wynik (<strong>${guess}°</strong>) jest ${hintDir}. Upewnij się, że środek kątomierza leży na punkcie <strong>O</strong>, a linia <strong>0°</strong> pokrywa się z ramieniem kąta.`,
+            'is-error'
+          );
+        }
+      }
+
+      function handleDrawCustomAngle() {
+        const raw = elDrawInput.value.trim().replace(/\s+/g, '').replace('°', '');
+        if (raw === '' || !/^\d+$/.test(raw)) {
+          elDrawInput.classList.add('is-invalid');
+          showBoxMessage(elDrawFeedback, 'Wpisz miarę kąta jako liczbę całkowitą od <strong>1</strong> do <strong>180</strong>.', 'is-error');
+          return;
+        }
+
+        const deg = Number(raw);
+        if (deg < 1 || deg > 180) {
+          elDrawInput.classList.add('is-invalid');
+          showBoxMessage(elDrawFeedback, 'Wpisz miarę kąta z przedziału od <strong>1°</strong> do <strong>180°</strong>.', 'is-error');
+          return;
+        }
+
+        elDrawInput.classList.remove('is-invalid');
+        showBoxMessage(elDrawFeedback, '', '');
+        state.angleDeg = deg;
+        state.baseAngleDeg = 0;
+        renderScene();
+      }
+
+      function setMode(newMode) {
+        state.mode = newMode;
+        const isQuiz = newMode === 'quiz';
+
+        elTabQuiz.classList.toggle('is-active', isQuiz);
+        elTabQuiz.setAttribute('aria-selected', String(isQuiz));
+        elTabDraw.classList.toggle('is-active', !isQuiz);
+        elTabDraw.setAttribute('aria-selected', String(!isQuiz));
+
+        elPanelQuiz.style.display = isQuiz ? 'block' : 'none';
+        elPanelDraw.style.display = isQuiz ? 'none' : 'block';
+
+        if (isQuiz) {
+          generateRandomAngleTask(true);
+        } else {
+          state.baseAngleDeg = 0;
+          const curVal = Number(elDrawInput.value.trim()) || 65;
+          state.angleDeg = Math.max(1, Math.min(180, Math.round(curVal)));
+          elDrawInput.value = String(state.angleDeg);
+          renderScene();
+        }
+      }
+
+      // =========================================================
+      // ZDARZENIA (EVENT LISTENERS)
+      // =========================================================
+
+      elTabQuiz.addEventListener('click', () => {
+        if (state.mode !== 'quiz') setMode('quiz');
+      });
+
+      elTabDraw.addEventListener('click', () => {
+        if (state.mode !== 'draw') setMode('draw');
+      });
+
+      // Tryb Quiz
+      elBtnCheck.addEventListener('click', handleCheckQuizAnswer);
+      elGuessInput.addEventListener('input', () => elGuessInput.classList.remove('is-invalid'));
+      elGuessInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          handleCheckQuizAnswer();
+        }
+      });
+
+      elBtnNewRandom.addEventListener('click', () => generateRandomAngleTask(true));
+
+      // Tryb Narysuj kąt
+      elBtnDrawAngle.addEventListener('click', handleDrawCustomAngle);
+      elDrawInput.addEventListener('input', () => elDrawInput.classList.remove('is-invalid'));
+      elDrawInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          handleDrawCustomAngle();
+        }
+      });
+
+      elBtnDrawRandom.addEventListener('click', () => {
+        const rnd = Math.floor(Math.random() * 170) + 10; // 10..179
+        elDrawInput.value = String(rnd);
+        handleDrawCustomAngle();
+      });
+
+      document.querySelectorAll('.btn-preset').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const deg = Number(btn.getAttribute('data-deg'));
+          elDrawInput.value = String(deg);
+          handleDrawCustomAngle();
+        });
+      });
+
+      // Sterowanie kątomierzem (suwak, przyciski ±1°/±5°, przyciąganie)
+      elRotSlider.addEventListener('input', () => {
+        state.protRotDeg = Number(elRotSlider.value);
+        renderScene();
+      });
+
+      document.querySelectorAll('.btn-rot').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const delta = Number(btn.getAttribute('data-rot'));
+          state.protRotDeg = norm360(state.protRotDeg + delta);
+          renderScene();
+        });
+      });
+
+      elBtnSnapVertex.addEventListener('click', () => {
+        state.protX = VERTEX_O.x;
+        state.protY = VERTEX_O.y;
+        state.showProtractor = true;
+        elOptProtractor.checked = true;
+        renderScene();
+      });
+
+      elBtnAlignRay.addEventListener('click', () => {
+        state.protX = VERTEX_O.x;
+        state.protY = VERTEX_O.y;
+        state.protRotDeg = norm360(-state.baseAngleDeg);
+        state.showProtractor = true;
+        elOptProtractor.checked = true;
+        renderScene();
+      });
+
+      // Przełączniki widoku
+      elOptProtractor.addEventListener('change', () => {
+        state.showProtractor = elOptProtractor.checked;
+        renderScene();
+      });
+
+      elOptInnerScale.addEventListener('change', () => {
+        state.showInnerScale = elOptInnerScale.checked;
+        renderScene();
+      });
+
+      elOptRevealMeasure.addEventListener('change', () => {
+        state.revealInQuiz = elOptRevealMeasure.checked;
+        renderScene();
+      });
+
+      // Inicjalizacja aplikacji przy starcie
+      window.addEventListener('load', () => {
+        generateRandomAngleTask(true);
+      });
+    })();
+  </script>
+</body>
+</html>
