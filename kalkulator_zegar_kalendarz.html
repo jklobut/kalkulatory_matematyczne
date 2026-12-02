@@ -1,0 +1,2896 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Zegar analogowo-cyfrowy i kalendarz pór roku</title>
+  <style>
+    /* =========================================================
+       ZMIENNE KOLORYSTYCZNE I TYPOGRAFIA (100% OFFLINE)
+       ========================================================= */
+    :root {
+      --bg-page: #f4f6fb;
+      --bg-card: #ffffff;
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --border-soft: #e2e8f0;
+
+      /* Kolory dydaktyczne */
+      --blue: #2563eb;
+      --blue-hover: #1d4ed8;
+      --blue-bg: #eff6ff;
+      --blue-border: #bfdbfe;
+      --blue-dark: #1e3a8a;
+
+      --green: #16a34a;
+      --green-bg: #dcfce7;
+      --green-border: #86efac;
+      --green-dark: #14532d;
+
+      --amber: #d97706;
+      --amber-bg: #fef3c7;
+      --amber-border: #fcd34d;
+      --amber-dark: #92400e;
+
+      --orange: #ea580c;
+      --orange-bg: #ffedd5;
+      --orange-border: #fdba74;
+      --orange-dark: #9a3412;
+
+      --purple: #7c3aed;
+      --purple-bg: #f3e8ff;
+      --purple-border: #d8b4fe;
+      --purple-dark: #4c1d95;
+
+      --teal: #0d9488;
+      --teal-bg: #ccfbf1;
+      --teal-border: #5eead4;
+      --teal-dark: #115e59;
+
+      --red: #dc2626;
+      --red-bg: #fef2f2;
+      --red-border: #fca5a5;
+      --red-dark: #991b1b;
+
+      /* Kartka w kratkę z zeszytu */
+      --paper-bg: #fffef9;
+      --paper-grid: #cfe2f3;
+      --paper-margin: #fca5a5;
+      --grid-step: 26px;
+
+      --radius-lg: 16px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+      --shadow-sm: 0 2px 6px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.08);
+      --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, "Cascadia Mono", "Segoe UI Mono", Consolas, "Courier New", monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      line-height: 1.5;
+      min-height: 100vh;
+      padding: 20px 16px 48px;
+    }
+
+    /* =========================================================
+       UKŁAD GŁÓWNY, NAWIGACJA I NAGŁÓWEK
+       ========================================================= */
+    .app-wrapper {
+      max-width: 1260px;
+      margin: 0 auto;
+    }
+
+    .top-nav-bar {
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+      margin-bottom: 12px;
+    }
+
+    .btn-back-menu {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 8px 15px;
+      border-radius: 10px;
+      background: #ffffff;
+      color: #1e293b;
+      border: 1.5px solid #cbd5e1;
+      text-decoration: none;
+      font-size: 0.88rem;
+      font-weight: 700;
+      box-shadow: var(--shadow-sm);
+      transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.15s ease;
+    }
+
+    .btn-back-menu:hover,
+    .btn-back-menu:focus-visible {
+      background: var(--blue-bg);
+      border-color: var(--blue);
+      color: var(--blue);
+      transform: translateY(-1px);
+      outline: none;
+    }
+
+    .app-header {
+      text-align: center;
+      margin-bottom: 24px;
+    }
+
+    .app-title-row {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      margin-bottom: 6px;
+    }
+
+    .app-logo {
+      width: 48px;
+      height: 48px;
+      background: linear-gradient(135deg, #2563eb, #0d9488);
+      border-radius: 13px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: #ffffff;
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.28);
+      flex-shrink: 0;
+    }
+
+    .app-header h1 {
+      font-size: clamp(1.35rem, 3vw, 1.95rem);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--text-main);
+    }
+
+    .app-subtitle {
+      color: var(--text-muted);
+      font-size: 0.96rem;
+      max-width: 820px;
+      margin: 0 auto;
+    }
+
+    .main-grid {
+      display: grid;
+      grid-template-columns: 380px 1fr;
+      gap: 22px;
+      align-items: start;
+      margin-bottom: 22px;
+    }
+
+    @media (max-width: 1020px) {
+      .main-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* =========================================================
+       KARTY (PANELE)
+       ========================================================= */
+    .card {
+      background: var(--bg-card);
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--border-soft);
+      box-shadow: var(--shadow-md);
+      padding: 20px;
+    }
+
+    .card-title {
+      font-size: 1.04rem;
+      font-weight: 700;
+      margin-bottom: 14px;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    /* =========================================================
+       LEWY PANEL: USTAWIENIA ZEGARA, CZASU I DATY
+       ========================================================= */
+    .control-section {
+      background: #f8fafc;
+      border: 1.5px solid var(--border-soft);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      margin-bottom: 12px;
+    }
+
+    .section-mini-title {
+      font-size: 0.77rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+      margin-bottom: 9px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .segmented-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      background: #e2e8f0;
+      padding: 4px;
+      border-radius: var(--radius-sm);
+    }
+
+    .seg-btn {
+      padding: 7px 8px;
+      border-radius: 6px;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 0.82rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      font-family: var(--font-sans);
+      text-align: center;
+    }
+
+    .seg-btn:hover {
+      color: var(--text-main);
+    }
+
+    .seg-btn.is-active {
+      background: #ffffff;
+      color: var(--blue);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .live-toggle-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 9px 12px;
+      border-radius: var(--radius-md);
+      font-size: 0.88rem;
+      font-weight: 700;
+      cursor: pointer;
+      border: 1.5px solid transparent;
+      transition: all 0.15s ease;
+      font-family: var(--font-sans);
+    }
+
+    .btn-live {
+      flex: 1;
+      background: var(--green);
+      color: #ffffff;
+      box-shadow: 0 3px 8px rgba(22, 163, 74, 0.24);
+    }
+
+    .btn-live:hover {
+      background: #15803d;
+    }
+
+    .btn-live.is-paused {
+      background: var(--amber);
+      box-shadow: 0 3px 8px rgba(217, 119, 6, 0.24);
+    }
+
+    .btn-live.is-paused:hover {
+      background: #b45309;
+    }
+
+    .btn-now {
+      background: #ffffff;
+      color: var(--blue);
+      border-color: var(--blue-border);
+    }
+
+    .btn-now:hover {
+      background: var(--blue-bg);
+      border-color: var(--blue);
+    }
+
+    /* Pola ręcznego ustawiania godziny i daty */
+    .inputs-grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .mini-field {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .mini-field label {
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-align: center;
+    }
+
+    .mini-input,
+    .mini-select {
+      width: 100%;
+      padding: 7px 6px;
+      text-align: center;
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 0.98rem;
+      font-weight: 800;
+      color: var(--text-main);
+      background: #ffffff;
+      border: 1.5px solid #cbd5e1;
+      border-radius: var(--radius-sm);
+    }
+
+    .mini-select {
+      font-family: var(--font-sans);
+      font-size: 0.84rem;
+      padding: 8px 4px;
+    }
+
+    .mini-input:focus,
+    .mini-select:focus {
+      outline: none;
+      border-color: var(--blue);
+    }
+
+    .step-adjust-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 5px;
+    }
+
+    .btn-step {
+      padding: 6px 4px;
+      border-radius: 7px;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: var(--text-main);
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.12s ease;
+    }
+
+    .btn-step:hover {
+      background: var(--blue-bg);
+      border-color: var(--blue);
+      color: var(--blue);
+    }
+
+    /* Przyciski szybkiego skoku do pór roku */
+    .seasons-quick-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .btn-season {
+      padding: 7px 8px;
+      border-radius: 9px;
+      border: 1.5px solid transparent;
+      font-size: 0.78rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform 0.12s ease, filter 0.12s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      font-family: var(--font-sans);
+    }
+
+    .btn-season:hover {
+      transform: translateY(-1px);
+      filter: brightness(0.97);
+    }
+
+    .s-spring { background: #dcfce7; color: #14532d; border-color: #86efac; }
+    .s-summer { background: #fef3c7; color: #92400e; border-color: #fcd34d; }
+    .s-autumn { background: #ffedd5; color: #9a3412; border-color: #fdba74; }
+    .s-winter { background: #dbeafe; color: #1e3a8a; border-color: #93c5fd; }
+
+    .options-box {
+      border-top: 1px solid var(--border-soft);
+      padding-top: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .toggle-label {
+      display: flex;
+      align-items: flex-start;
+      gap: 9px;
+      font-size: 0.85rem;
+      color: var(--text-main);
+      cursor: pointer;
+      user-select: none;
+      line-height: 1.35;
+    }
+
+    .toggle-label input[type="checkbox"] {
+      width: 17px;
+      height: 17px;
+      margin-top: 1px;
+      accent-color: var(--blue);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    /* Regulacja powiększenia (lupy) miesiąca */
+    .zoom-control-block {
+      margin-top: 4px;
+      padding-top: 10px;
+      border-top: 1px dashed var(--border-soft);
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .zoom-header-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .zoom-value-pill {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 0.78rem;
+      font-weight: 800;
+      padding: 2px 9px;
+      border-radius: 999px;
+      background: var(--blue-bg);
+      color: var(--blue-dark);
+      border: 1px solid var(--blue-border);
+    }
+
+    .zoom-slider {
+      width: 100%;
+      accent-color: var(--blue);
+      cursor: pointer;
+    }
+
+    .zoom-presets-row {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 4px;
+    }
+
+    .btn-zoom-preset {
+      padding: 4px 2px;
+      border-radius: 6px;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.12s ease;
+      text-align: center;
+    }
+
+    .btn-zoom-preset:hover {
+      border-color: var(--blue);
+      color: var(--blue);
+    }
+
+    .btn-zoom-preset.is-active {
+      background: var(--blue);
+      border-color: var(--blue);
+      color: #ffffff;
+    }
+
+    /* =========================================================
+       PRAWY PANEL: ZEGAR ANALOGOWO-CYFROWY I PIERŚCIEŃ ROKU
+       ========================================================= */
+    .viz-top-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .badges-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      padding: 4px 11px;
+      border-radius: 999px;
+      border: 1px solid transparent;
+    }
+
+    .pill-live {
+      background: var(--green-bg);
+      color: var(--green-dark);
+      border-color: var(--green-border);
+    }
+
+    .pill-manual {
+      background: var(--amber-bg);
+      color: var(--amber-dark);
+      border-color: var(--amber-border);
+    }
+
+    .live-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--green);
+      animation: pulseDot 1.2s infinite ease-in-out;
+    }
+
+    @keyframes pulseDot {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.4); opacity: 0.5; }
+    }
+
+    /* Kartka w kratkę z zeszytu */
+    .notebook-shell {
+      position: relative;
+      background-color: var(--paper-bg);
+      background-image:
+        linear-gradient(to right, var(--paper-grid) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--paper-grid) 1px, transparent 1px);
+      background-size: var(--grid-step) var(--grid-step);
+      border: 1px solid #cbd5e1;
+      border-radius: var(--radius-md);
+      box-shadow: inset 0 1px 4px rgba(15, 23, 42, 0.05), var(--shadow-sm);
+      overflow: hidden;
+      padding: 10px 10px 10px 30px;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .notebook-shell::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 20px;
+      width: 2px;
+      background-color: var(--paper-margin);
+      opacity: 0.72;
+      pointer-events: none;
+    }
+
+    .clock-stage-svg {
+      width: 100%;
+      max-width: 720px;
+      height: auto;
+      display: block;
+      user-select: none;
+      touch-action: none;
+    }
+
+    /* Tryb pełnoekranowy dla tarczy zegara i pierścienia roku */
+    .btn-fullscreen {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 11px;
+      border-radius: 999px;
+      border: 1.5px solid var(--blue-border);
+      background: var(--blue-bg);
+      color: var(--blue-dark);
+      font-family: var(--font-sans);
+      font-size: 0.78rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .btn-fullscreen:hover {
+      background: var(--blue);
+      border-color: var(--blue);
+      color: #ffffff;
+    }
+
+    .btn-exit-fullscreen {
+      display: none;
+      position: fixed;
+      top: 16px;
+      right: 18px;
+      z-index: 40;
+      padding: 9px 15px;
+      border-radius: 999px;
+      border: 1.5px solid #cbd5e1;
+      background: rgba(255, 255, 255, 0.94);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      font-size: 0.85rem;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: var(--shadow-md);
+    }
+
+    .btn-exit-fullscreen:hover {
+      background: var(--red-bg);
+      border-color: var(--red-border);
+      color: var(--red-dark);
+    }
+
+    .notebook-shell:fullscreen,
+    .notebook-shell:-webkit-full-screen,
+    .notebook-shell.is-pseudo-fullscreen {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      width: 100vw;
+      height: 100vh;
+      margin: 0;
+      padding: 16px;
+      border: none;
+      border-radius: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .notebook-shell:fullscreen .clock-stage-svg,
+    .notebook-shell:-webkit-full-screen .clock-stage-svg,
+    .notebook-shell.is-pseudo-fullscreen .clock-stage-svg {
+      width: min(96vw, 96vh);
+      height: min(96vw, 96vh);
+      max-width: none;
+      max-height: none;
+    }
+
+    .notebook-shell:fullscreen .btn-exit-fullscreen,
+    .notebook-shell:-webkit-full-screen .btn-exit-fullscreen,
+    .notebook-shell.is-pseudo-fullscreen .btn-exit-fullscreen {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* Interaktywne uchwyty wskazówek oraz znacznika daty */
+    .hand-drag-group {
+      cursor: grab;
+      touch-action: none;
+    }
+
+    .hand-drag-group:hover .hand-halo,
+    .hand-drag-group.is-dragging .hand-halo {
+      opacity: 0.35;
+      transform: scale(1.25);
+    }
+
+    .hand-drag-group.is-dragging {
+      cursor: grabbing;
+    }
+
+    .hand-halo {
+      opacity: 0.14;
+      transform-box: fill-box;
+      transform-origin: center;
+      transition: opacity 0.15s ease, transform 0.15s ease;
+    }
+
+    .date-marker-drag {
+      cursor: grab;
+      touch-action: none;
+    }
+
+    .date-marker-drag:hover .date-halo,
+    .date-marker-drag.is-dragging .date-halo {
+      opacity: 0.36;
+      transform: scale(1.22);
+    }
+
+    .date-marker-drag.is-dragging {
+      cursor: grabbing;
+    }
+
+    .date-halo {
+      opacity: 0.16;
+      transform-box: fill-box;
+      transform-origin: center;
+      transition: opacity 0.15s ease, transform 0.15s ease;
+    }
+
+    .day-wedge-clickable {
+      cursor: pointer;
+      transition: opacity 0.12s ease;
+    }
+
+    .day-wedge-clickable:hover {
+      opacity: 0.88;
+    }
+
+    .day-wedge-hovered {
+      fill: #facc15 !important;
+      stroke: #ca8a04 !important;
+      stroke-width: 1.4 !important;
+    }
+
+    /* Pływający dymek po najechaniu na dzień w pierścieniu kalendarza */
+    .day-hover-tooltip {
+      position: absolute;
+      z-index: 25;
+      pointer-events: none;
+      background: rgba(15, 23, 42, 0.96);
+      color: #ffffff;
+      border: 1.5px solid #334155;
+      border-radius: 11px;
+      padding: 8px 12px;
+      box-shadow: 0 10px 24px rgba(15, 23, 42, 0.25);
+      display: none;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 168px;
+      transform: translate(-50%, -115%);
+      white-space: nowrap;
+    }
+
+    .day-hover-tooltip.is-visible {
+      display: flex;
+    }
+
+    .dht-date {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 0.9rem;
+      font-weight: 800;
+      color: #f8fafc;
+    }
+
+    .dht-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.78rem;
+    }
+
+    .dht-weekday-badge {
+      display: inline-block;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: 0.78rem;
+      letter-spacing: 0.01em;
+    }
+
+    .dht-season {
+      color: #94a3b8;
+      font-weight: 700;
+      font-size: 0.74rem;
+    }
+
+    .dht-astro {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      padding-top: 4px;
+      margin-top: 2px;
+      border-top: 1px solid rgba(148, 163, 184, 0.25);
+      font-size: 0.75rem;
+      color: #e2e8f0;
+      font-weight: 600;
+    }
+
+    .dht-astro-line {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .drag-hint-bar {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      background: var(--blue-bg);
+      border: 1px solid var(--blue-border);
+      color: var(--blue-dark);
+      border-radius: var(--radius-sm);
+      padding: 8px 12px;
+      font-size: 0.83rem;
+      font-weight: 600;
+      margin-bottom: 12px;
+      text-align: center;
+    }
+
+    /* Legenda pór roku pod zegarem */
+    .seasons-legend {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px 16px;
+      padding: 9px 12px;
+      background: #f8fafc;
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-sm);
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    .season-leg-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .season-swatch {
+      width: 13px;
+      height: 13px;
+      border-radius: 4px;
+      display: inline-block;
+      border: 1px solid rgba(15, 23, 42, 0.2);
+    }
+
+    /* =========================================================
+       DOLNA SEKCJA: PODSUMOWANIE I ŚCIĄGAWKA
+       ========================================================= */
+    .bottom-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .summary-card {
+      border-top: 4px solid var(--blue);
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+    }
+
+    .summary-tile {
+      background: #f8fafc;
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-md);
+      padding: 13px 15px;
+    }
+
+    .summary-tile-label {
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    .summary-tile-value {
+      font-size: 1.08rem;
+      font-weight: 800;
+      color: var(--text-main);
+      line-height: 1.45;
+    }
+
+    .summary-tile-value.mono {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .summary-tile-sub {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-top: 4px;
+      line-height: 1.4;
+    }
+
+    .edu-details {
+      background: #f8fafc;
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+    }
+
+    .edu-details summary {
+      padding: 13px 16px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--text-main);
+      cursor: pointer;
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      user-select: none;
+      transition: background-color 0.15s;
+    }
+
+    .edu-details summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .edu-details summary:hover {
+      background: #f1f5f9;
+    }
+
+    .edu-details summary::after {
+      content: "▾";
+      font-size: 1.1rem;
+      color: var(--text-muted);
+      transition: transform 0.2s ease;
+    }
+
+    .edu-details[open] summary::after {
+      transform: rotate(180deg);
+    }
+
+    .edu-details-body {
+      padding: 16px 18px 20px;
+      border-top: 1px solid var(--border-soft);
+      background: #ffffff;
+    }
+
+    .cheat-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 16px;
+    }
+
+    .cheat-box {
+      background: #f8fafc;
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-sm);
+      padding: 13px 15px;
+      font-size: 0.88rem;
+      line-height: 1.55;
+    }
+
+    .cheat-box h3 {
+      font-size: 0.86rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      color: var(--blue);
+      margin-bottom: 8px;
+    }
+
+    .cheat-box ul {
+      padding-left: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    @media (max-width: 600px) {
+      body {
+        padding: 14px 10px 34px;
+      }
+
+      .card {
+        padding: 15px;
+      }
+
+      .notebook-shell {
+        padding: 6px 6px 6px 24px;
+      }
+
+      .notebook-shell::before {
+        left: 14px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-wrapper">
+    <!-- NAWIGACJA POWROTU DO MENU -->
+    <nav class="top-nav-bar" aria-label="Nawigacja główna">
+      <a href="index.html" target="_top" class="btn-back-menu" title="Wróć do menu głównego">← Menu</a>
+    </nav>
+
+    <!-- NAGŁÓWEK -->
+    <header class="app-header">
+      <div class="app-title-row">
+        <div class="app-logo" aria-hidden="true">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="9"></circle>
+            <polyline points="12 7 12 12 15.5 14"></polyline>
+          </svg>
+        </div>
+        <h1>Zegar analogowo-cyfrowy i kalendarz pór roku</h1>
+      </div>
+      <p class="app-subtitle">Obserwuj aktualny czas i datę w czasie rzeczywistym, przełączaj cyfry arabskie/rzymskie oraz tryb 12/24h, a także obracaj wskazówki i znacznik dnia w pierścieniu 12 miesięcy i 4 pór roku.</p>
+    </header>
+
+    <main class="main-grid">
+      <!-- LEWY PANEL: USTAWIENIA WYŚWIETLANIA, CZASU I DATY -->
+      <section class="card" aria-label="Ustawienia zegara i kalendarza">
+        <h2 class="card-title">1. Ustawienia zegara i kalendarza</h2>
+
+        <!-- TRYB CZASU RZECZYWISTEGO / RĘCZNEGO -->
+        <div class="control-section">
+          <div class="section-mini-title">
+            <span>Praca zegara</span>
+            <span id="leap-year-badge" style="color: var(--blue);">Rok zwykły (365 dni)</span>
+          </div>
+          <div class="live-toggle-row">
+            <button type="button" id="btn-live-toggle" class="btn btn-live">⏸ Zatrzymaj czas</button>
+            <button type="button" id="btn-sync-now" class="btn btn-now" title="Ustaw aktualny czas i dzisiejszą datę">🕒 Teraz</button>
+          </div>
+        </div>
+
+        <!-- USTAWIENIA TARCZY I ZEGARA CYFROWEGO -->
+        <div class="control-section">
+          <div class="section-mini-title"><span>Cyfry na tarczy zegara</span></div>
+          <div class="segmented-tabs" style="margin-bottom: 11px;">
+            <button type="button" id="num-arabic" class="seg-btn is-active">1, 2, 3 (Arabskie)</button>
+            <button type="button" id="num-roman" class="seg-btn">I, II, III (Rzymskie)</button>
+          </div>
+
+          <div class="section-mini-title"><span>Zegar cyfrowy (wewnątrz tarczy)</span></div>
+          <div class="segmented-tabs">
+            <button type="button" id="fmt-24" class="seg-btn is-active">Tryb 24-godzinny</button>
+            <button type="button" id="fmt-12" class="seg-btn">Tryb 12h (AM / PM)</button>
+          </div>
+        </div>
+
+        <!-- RĘCZNE USTAWIANIE GODZINY -->
+        <div class="control-section">
+          <div class="section-mini-title">
+            <span>Godzina, minuta i sekunda</span>
+            <span id="day-period-label" style="color: var(--blue-dark);">dzień</span>
+          </div>
+          <div class="inputs-grid-3">
+            <div class="mini-field">
+              <label for="inp-hour">Godzina</label>
+              <input type="number" id="inp-hour" class="mini-input" min="0" max="23" value="12">
+            </div>
+            <div class="mini-field">
+              <label for="inp-min">Minuta</label>
+              <input type="number" id="inp-min" class="mini-input" min="0" max="59" value="0">
+            </div>
+            <div class="mini-field">
+              <label for="inp-sec">Sekunda</label>
+              <input type="number" id="inp-sec" class="mini-input" min="0" max="59" value="0">
+            </div>
+          </div>
+          <div class="step-adjust-row">
+            <button type="button" class="btn-step" data-delta-min="-60">−1 godz.</button>
+            <button type="button" class="btn-step" data-delta-min="-15">−15 min</button>
+            <button type="button" class="btn-step" data-delta-min="15">+15 min</button>
+            <button type="button" class="btn-step" data-delta-min="60">+1 godz.</button>
+          </div>
+        </div>
+
+        <!-- RĘCZNE USTAWIANIE DATY I PÓR ROKU -->
+        <div class="control-section">
+          <div class="section-mini-title"><span>Data w pierścieniu roku</span></div>
+          <div class="inputs-grid-3">
+            <div class="mini-field">
+              <label for="inp-day">Dzień</label>
+              <input type="number" id="inp-day" class="mini-input" min="1" max="31" value="1">
+            </div>
+            <div class="mini-field">
+              <label for="inp-month">Miesiąc</label>
+              <select id="inp-month" class="mini-select">
+                <option value="0">Styczeń</option>
+                <option value="1">Luty</option>
+                <option value="2">Marzec</option>
+                <option value="3">Kwiecień</option>
+                <option value="4">Maj</option>
+                <option value="5">Czerwiec</option>
+                <option value="6">Lipiec</option>
+                <option value="7">Sierpień</option>
+                <option value="8">Wrzesień</option>
+                <option value="9">Październik</option>
+                <option value="10">Listopad</option>
+                <option value="11">Grudzień</option>
+              </select>
+            </div>
+            <div class="mini-field">
+              <label for="inp-year">Rok</label>
+              <input type="number" id="inp-year" class="mini-input" min="1900" max="2200" value="2026">
+            </div>
+          </div>
+
+          <div class="step-adjust-row">
+            <button type="button" class="btn-step" data-delta-day="-7">−7 dni</button>
+            <button type="button" class="btn-step" data-delta-day="-1">−1 dzień</button>
+            <button type="button" class="btn-step" data-delta-day="1">+1 dzień</button>
+            <button type="button" class="btn-step" data-delta-day="7">+7 dni</button>
+          </div>
+
+          <div class="seasons-quick-grid">
+            <button type="button" class="btn-season s-spring" data-season-m="2" data-season-d="21">🌱 Początek wiosny</button>
+            <button type="button" class="btn-season s-summer" data-season-m="5" data-season-d="22">☀️ Początek lata</button>
+            <button type="button" class="btn-season s-autumn" data-season-m="8" data-season-d="23">🍂 Początek jesieni</button>
+            <button type="button" class="btn-season s-winter" data-season-m="11" data-season-d="22">❄️ Początek zimy</button>
+          </div>
+        </div>
+
+        <!-- DODATKOWE OPCJE WIDOKU -->
+        <div class="options-box">
+          <label class="toggle-label">
+            <input type="checkbox" id="opt-seconds" checked>
+            <span>Pokaż wskazówkę sekundową</span>
+          </label>
+          <label class="toggle-label">
+            <input type="checkbox" id="opt-digital" checked>
+            <span>Pokaż zegar cyfrowy na tarczy</span>
+          </label>
+
+          <!-- REGULACJA POWIĘKSZENIA (LUPY) MIESIĄCA -->
+          <div class="zoom-control-block">
+            <div class="zoom-header-row">
+              <label for="zoom-slider">🔍 Lupa miesiąca po najechaniu</label>
+              <span id="zoom-value-pill" class="zoom-value-pill">2,0×</span>
+            </div>
+            <input type="range" id="zoom-slider" class="zoom-slider" min="1" max="3" step="0.25" value="2">
+            <div class="zoom-presets-row" role="group" aria-label="Szybki wybór powiększenia lupy">
+              <button type="button" class="btn-zoom-preset" data-zoom="1">Wył.</button>
+              <button type="button" class="btn-zoom-preset" data-zoom="1.5">1,5×</button>
+              <button type="button" class="btn-zoom-preset is-active" data-zoom="2">2×</button>
+              <button type="button" class="btn-zoom-preset" data-zoom="2.5">2,5×</button>
+              <button type="button" class="btn-zoom-preset" data-zoom="3">3×</button>
+            </div>
+          </div>
+        </div>
+      </section>
+      <!-- PRAWY PANEL: ZEGAR ANALOGOWO-CYFROWY I PIERŚCIEŃ ROKU -->
+      <section class="card" aria-label="Zegar analogowy z pierścieniem kalendarzowym">
+        <div class="viz-top-row">
+          <h2 class="card-title" style="margin-bottom: 0;">2. Tarcza zegara i pierścień roku</h2>
+          <div class="badges-group">
+            <span id="live-status-pill" class="status-pill pill-live"><span class="live-dot"></span> Czas rzeczywisty</span>
+            <span id="season-status-pill" class="status-pill s-winter">❄️ Zima</span>
+            <button type="button" id="btn-fullscreen" class="btn-fullscreen" title="Powiększ tarczę zegara na cały ekran">⛶ Pełny ekran</button>
+          </div>
+        </div>
+
+        <!-- KARTKA W KRATKĘ ZE SCENĄ SVG -->
+        <div id="notebook-shell" class="notebook-shell"></div>
+
+        <!-- WSKAZÓWKA INTERAKCJI -->
+        <div class="drag-hint-bar">
+          <span aria-hidden="true">🖐️</span>
+          <span>Chwyć <strong>wskazówkę godzinową, minutową lub sekundową</strong>, aby obracać czas (przejście przez północ automatycznie zmienia dzień!), albo chwyć <strong>czerwony znacznik daty</strong> na pierścieniu!</span>
+        </div>
+
+        <!-- LEGENDA PÓR ROKU -->
+        <div class="seasons-legend">
+          <span class="season-leg-item"><i class="season-swatch" style="background: #4ade80;"></i> Wiosna (21 III – 21 VI)</span>
+          <span class="season-leg-item"><i class="season-swatch" style="background: #facc15;"></i> Lato (22 VI – 22 IX)</span>
+          <span class="season-leg-item"><i class="season-swatch" style="background: #fb923c;"></i> Jesień (23 IX – 21 XII)</span>
+          <span class="season-leg-item"><i class="season-swatch" style="background: #60a5fa;"></i> Zima (22 XII – 20 III)</span>
+        </div>
+      </section>
+    </main>
+
+    <!-- DOLNA SEKCJA: PODSUMOWANIE I ŚCIĄGAWKA -->
+    <div class="bottom-stack">
+      <section class="card summary-card" aria-label="Podsumowanie daty i czasu">
+        <h2 class="card-title">Aktualny odczyt czasu i kalendarza</h2>
+
+        <div class="summary-grid">
+          <div class="summary-tile">
+            <div class="summary-tile-label">Godzina (zapis cyfrowy)</div>
+            <div id="sum-time" class="summary-tile-value mono"></div>
+            <div id="sum-time-sub" class="summary-tile-sub"></div>
+          </div>
+
+          <div class="summary-tile">
+            <div class="summary-tile-label">Pełna data i dzień tygodnia</div>
+            <div id="sum-date" class="summary-tile-value"></div>
+            <div id="sum-date-sub" class="summary-tile-sub"></div>
+          </div>
+
+          <div class="summary-tile">
+            <div class="summary-tile-label">Astronomiczna pora roku</div>
+            <div id="sum-season" class="summary-tile-value"></div>
+            <div id="sum-season-sub" class="summary-tile-sub"></div>
+          </div>
+
+          <div class="summary-tile">
+            <div class="summary-tile-label">Faza Księżyca</div>
+            <div id="sum-moon" class="summary-tile-value"></div>
+            <div id="sum-moon-sub" class="summary-tile-sub"></div>
+          </div>
+
+          <div class="summary-tile">
+            <div class="summary-tile-label">Wschód i zachód Słońca</div>
+            <div id="sum-sun" class="summary-tile-value mono"></div>
+            <div id="sum-sun-sub" class="summary-tile-sub"></div>
+          </div>
+
+          <div class="summary-tile">
+            <div class="summary-tile-label">Kąt między wskazówkami</div>
+            <div id="sum-angle" class="summary-tile-value mono"></div>
+            <div id="sum-angle-sub" class="summary-tile-sub">Mniejszy kąt między wskazówką godzinową a minutową</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ŚCIĄGAWKA -->
+      <section class="card" aria-label="Ściągawka matematyczna">
+        <details class="edu-details">
+          <summary>📘 Ściągawka: Cyfry rzymskie na zegarze, system 12/24h i podział roku</summary>
+          <div class="edu-details-body">
+            <div class="cheat-grid">
+              <div class="cheat-box">
+                <h3>1. Cyfry rzymskie na tarczy zegara</h3>
+                <p>Na tarczach zegarów używamy trzech znaków: <strong>I = 1</strong>, <strong>V = 5</strong>, <strong>X = 10</strong>:</p>
+                <ul style="margin-top:6px;">
+                  <li><strong>I, II, III</strong> (1, 2, 3), <strong>IV</strong> (4 = 5 − 1), <strong>V</strong> (5), <strong>VI</strong> (6 = 5 + 1)</li>
+                  <li><strong>VII, VIII</strong> (7, 8), <strong>IX</strong> (9 = 10 − 1), <strong>X</strong> (10), <strong>XI, XII</strong> (11, 12)</li>
+                </ul>
+              </div>
+
+              <div class="cheat-box">
+                <h3>2. Tryb 12-godzinny (AM / PM) i 24-godzinny</h3>
+                <ul>
+                  <li><strong>Doba ma 24 godziny:</strong> wskazówka godzinowa obiega tarczę <strong>2 razy</strong> w ciągu jednej doby.</li>
+                  <li><strong>AM</strong> (przed południem): od północy <strong>00:00 (12:00 AM)</strong> do <strong>11:59 AM</strong>.</li>
+                  <li><strong>PM</strong> (po południu): od południa <strong>12:00 (12:00 PM)</strong> do <strong>23:59 (11:59 PM)</strong>.</li>
+                </ul>
+              </div>
+
+              <div class="cheat-box">
+                <h3>3. Miesiące, dni i pory roku</h3>
+                <ul>
+                  <li>Rok zwykły ma <strong>365 dni</strong> (luty ma 28 dni), a rok przestępny ma <strong>366 dni</strong> (luty ma 29 dni).</li>
+                  <li><strong>Kąt na tarczy:</strong> 1 godzina to <strong>30°</strong> (360° : 12), a 1 minuta to <strong>6°</strong> (360° : 60).</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </details>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * ZEGAR ANALOGOWO-CYFROWY I KALENDARZ PÓR ROKU
+     * 100% offline, bez zewnętrznych zależności.
+     * Pełna dwukierunkowa synchronizacja: czas rzeczywisty <-> obrót wskazówek <->
+     * znacznik dnia w pierścieniu 12 miesięcy i 4 pór roku <-> pola formularza.
+     */
+    (function () {
+      'use strict';
+
+      // =========================================================
+      // STAŁE KALENDARZOWE I GEOMETRYCZNE SCENY SVG
+      // =========================================================
+      const MONTHS_PL = [
+        { name: 'Styczeń',     short: 'STY', roman: 'I',    genitive: 'stycznia' },
+        { name: 'Luty',        short: 'LUT', roman: 'II',   genitive: 'lutego' },
+        { name: 'Marzec',      short: 'MAR', roman: 'III',  genitive: 'marca' },
+        { name: 'Kwiecień',    short: 'KWI', roman: 'IV',   genitive: 'kwietnia' },
+        { name: 'Maj',         short: 'MAJ', roman: 'V',    genitive: 'maja' },
+        { name: 'Czerwiec',    short: 'CZE', roman: 'VI',   genitive: 'czerwca' },
+        { name: 'Lipiec',      short: 'LIP', roman: 'VII',  genitive: 'lipca' },
+        { name: 'Sierpień',    short: 'SIE', roman: 'VIII', genitive: 'sierpnia' },
+        { name: 'Wrzesień',    short: 'WRZ', roman: 'IX',   genitive: 'września' },
+        { name: 'Październik', short: 'PAŹ', roman: 'X',    genitive: 'października' },
+        { name: 'Listopad',    short: 'LIS', roman: 'XI',   genitive: 'listopada' },
+        { name: 'Grudzień',    short: 'GRU', roman: 'XII',  genitive: 'grudnia' }
+      ];
+
+      const WEEKDAYS_PL = [
+        'niedziela', 'poniedziałek', 'wtorek', 'środa', 'czwartek', 'piątek', 'sobota'
+      ];
+
+      // 7 odrębnych kolorów dla dni tygodnia (0 = niedziela .. 6 = sobota)
+      const WEEKDAY_STYLES = [
+        { bg: '#fee2e2', text: '#991b1b', border: '#fca5a5' }, // Niedziela (czerwony)
+        { bg: '#dbeafe', text: '#1e3a8a', border: '#93c5fd' }, // Poniedziałek (niebieski)
+        { bg: '#ccfbf1', text: '#115e59', border: '#5eead4' }, // Wtorek (morski)
+        { bg: '#dcfce7', text: '#14532d', border: '#86efac' }, // Środa (zielony)
+        { bg: '#fef3c7', text: '#92400e', border: '#fcd34d' }, // Czwartek (bursztynowy)
+        { bg: '#f3e8ff', text: '#581c87', border: '#d8b4fe' }, // Piątek (fioletowy)
+        { bg: '#ffedd5', text: '#9a3412', border: '#fdba74' }  // Sobota (pomarańczowy)
+      ];
+
+      const ROMAN_CLOCK = ['XII', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI'];
+
+      // Geometria koncentrycznych pierścieni SVG (środek 370, 370 w polu 740x740 dla czytelnych numerów wszystkich dni)
+      const SIZE = 740;
+      const CX = 370;
+      const CY = 370;
+      const R_SEASON_OUT = 356;
+      const R_SEASON_IN  = 334;
+      const R_MONTH_OUT  = 332;
+      const R_MONTH_IN   = 298;
+      const R_DAYS_OUT   = 296;
+      const R_DAYS_IN    = 244;
+      const R_CLOCK_RIM  = 234;
+      const R_CLOCK_FACE = 223;
+      const R_DIGITAL_MAX = 200;
+
+      // =========================================================
+      // STAN APLIKACJI
+      // =========================================================
+      const state = {
+        currentDate: new Date(), // Jedyne źródło prawdy dla daty i czasu
+        isLive: true,
+        numeralStyle: 'arabic',  // 'arabic' | 'roman'
+        use24h: true,
+        showSeconds: true,
+        showDigital: true,
+        monthZoomScale: 2.0,     // 1.0 (wyłączona) .. 3.0 (powiększenie lupy dla miesiąca)
+        hoveredMonth: null,      // 0..11 — indeks miesiąca pod kursorem myszy
+        hoveredGlobalDay: null,  // 1..366 — numer dnia roku pod kursorem myszy (żółty wskaźnik)
+
+        // Przeciąganie myszką / dotykiem
+        dragTarget: null,        // 'hour' | 'minute' | 'second' | 'date' | null
+        dragPointerId: null,
+        lastDragAngleDeg: 0,
+        svgEl: null,
+        liveTimer: null
+      };
+
+      // =========================================================
+      // REFERENCJE DO ELEMENTÓW DOM
+      // =========================================================
+      const elBtnLiveToggle = document.getElementById('btn-live-toggle');
+      const elBtnSyncNow = document.getElementById('btn-sync-now');
+      const elLeapYearBadge = document.getElementById('leap-year-badge');
+
+      const elNumArabic = document.getElementById('num-arabic');
+      const elNumRoman = document.getElementById('num-roman');
+      const elFmt24 = document.getElementById('fmt-24');
+      const elFmt12 = document.getElementById('fmt-12');
+
+      const elInpHour = document.getElementById('inp-hour');
+      const elInpMin = document.getElementById('inp-min');
+      const elInpSec = document.getElementById('inp-sec');
+      const elDayPeriodLabel = document.getElementById('day-period-label');
+
+      const elInpDay = document.getElementById('inp-day');
+      const elInpMonth = document.getElementById('inp-month');
+      const elInpYear = document.getElementById('inp-year');
+
+      const elOptSeconds = document.getElementById('opt-seconds');
+      const elOptDigital = document.getElementById('opt-digital');
+      const elZoomSlider = document.getElementById('zoom-slider');
+      const elZoomValuePill = document.getElementById('zoom-value-pill');
+
+      const elLiveStatusPill = document.getElementById('live-status-pill');
+      const elSeasonStatusPill = document.getElementById('season-status-pill');
+      const elBtnFullscreen = document.getElementById('btn-fullscreen');
+      const elNotebookShell = document.getElementById('notebook-shell');
+
+      const elSumTime = document.getElementById('sum-time');
+      const elSumTimeSub = document.getElementById('sum-time-sub');
+      const elSumDate = document.getElementById('sum-date');
+      const elSumDateSub = document.getElementById('sum-date-sub');
+      const elSumSeason = document.getElementById('sum-season');
+      const elSumSeasonSub = document.getElementById('sum-season-sub');
+      const elSumMoon = document.getElementById('sum-moon');
+      const elSumMoonSub = document.getElementById('sum-moon-sub');
+      const elSumSun = document.getElementById('sum-sun');
+      const elSumSunSub = document.getElementById('sum-sun-sub');
+      const elSumAngle = document.getElementById('sum-angle');
+
+      // =========================================================
+      // FUNKCJE KALENDARZOWE (ROK PRZESTĘPNY, DNI MIESIĄCA, PORY ROKU)
+      // =========================================================
+
+      function isLeapYear(year) {
+        return (year % 4 === 0 && year % 100 !== 0) || (year % 400 === 0);
+      }
+
+      function getDaysInMonth(year, monthIdx) {
+        const days = [31, isLeapYear(year) ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+        return days[monthIdx];
+      }
+
+      function getDaysInYear(year) {
+        return isLeapYear(year) ? 366 : 365;
+      }
+
+      /**
+       * Zwraca numer dnia w roku (1..365 lub 1..366).
+       */
+      function getDayOfYear(date) {
+        const y = date.getFullYear();
+        const m = date.getMonth();
+        const d = date.getDate();
+        let sum = 0;
+        for (let i = 0; i < m; i++) {
+          sum += getDaysInMonth(y, i);
+        }
+        return sum + d;
+      }
+
+      /**
+       * Zwraca obiekt Date dla danego roku i numeru dnia w roku (1..daysInYear).
+       */
+      function dateFromDayOfYear(year, dayOfYear, templateDate) {
+        const totalDays = getDaysInYear(year);
+        const clampedDay = Math.max(1, Math.min(totalDays, dayOfYear));
+        let rem = clampedDay;
+        let m = 0;
+        while (m < 11 && rem > getDaysInMonth(year, m)) {
+          rem -= getDaysInMonth(year, m);
+          m++;
+        }
+        return new Date(
+          year,
+          m,
+          rem,
+          templateDate.getHours(),
+          templateDate.getMinutes(),
+          templateDate.getSeconds(),
+          0
+        );
+      }
+
+      /**
+       * Wyznacza astronomiczną porę roku dla danej daty.
+       */
+      function getSeasonInfo(date) {
+        const m = date.getMonth(); // 0..11
+        const d = date.getDate();  // 1..31
+        const md = (m + 1) * 100 + d;
+
+        if (md >= 321 && md <= 621) {
+          return {
+            name: 'Wiosna',
+            icon: '🌱',
+            pillClass: 's-spring',
+            range: '21 marca – 21 czerwca',
+            color: '#22c55e'
+          };
+        }
+        if (md >= 622 && md <= 922) {
+          return {
+            name: 'Lato',
+            icon: '☀️',
+            pillClass: 's-summer',
+            range: '22 czerwca – 22 września',
+            color: '#eab308'
+          };
+        }
+        if (md >= 923 && md <= 1221) {
+          return {
+            name: 'Jesień',
+            icon: '🍂',
+            pillClass: 's-autumn',
+            range: '23 września – 21 grudnia',
+            color: '#f97316'
+          };
+        }
+        return {
+          name: 'Zima',
+          icon: '❄️',
+          pillClass: 's-winter',
+          range: '22 grudnia – 20 marca',
+          color: '#3b82f6'
+        };
+      }
+
+      function getTimeOfDayPolish(hour) {
+        if (hour >= 5 && hour < 12) return 'rano / przed południem';
+        if (hour === 12) return 'południe';
+        if (hour > 12 && hour < 18) return 'po południu';
+        if (hour >= 18 && hour < 22) return 'wieczór';
+        return 'noc';
+      }
+
+      function pad2(n) {
+        return String(n).padStart(2, '0');
+      }
+
+      function formatMinutesToHHMM(totalMins) {
+        const wrapped = ((Math.round(totalMins) % 1440) + 1440) % 1440;
+        const h = Math.floor(wrapped / 60);
+        const m = wrapped % 60;
+        return `${pad2(h)}:${pad2(m)}`;
+      }
+
+      /**
+       * Oblicza fazę Księżyca dla podanej daty (wg cyklu synodycznego 29,53058867 dnia
+       * względem znanego nowiu 6 stycznia 2000 r. 18:14 UTC).
+       */
+      function getMoonPhaseInfo(date) {
+        const synodicMonth = 29.53058867;
+        const refNewMoonUtcMs = Date.UTC(2000, 0, 6, 18, 14, 0);
+        const noonLocalAsUtcMs = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate(), 12, 0, 0);
+        const daysSinceRef = (noonLocalAsUtcMs - refNewMoonUtcMs) / 86400000;
+        const phaseDays = ((daysSinceRef % synodicMonth) + synodicMonth) % synodicMonth;
+        const fraction = phaseDays / synodicMonth; // 0..1
+        const illuminationPct = Math.round(((1 - Math.cos(2 * Math.PI * fraction)) / 2) * 100);
+
+        let name = 'Nów';
+        let icon = '🌑';
+        if (phaseDays < 1.1 || phaseDays >= synodicMonth - 1.1) {
+          name = 'Nów';
+          icon = '🌑';
+        } else if (phaseDays < 6.4) {
+          name = 'Sierp przybywający';
+          icon = '🌒';
+        } else if (phaseDays < 8.4) {
+          name = 'Pierwsza kwadra';
+          icon = '🌓';
+        } else if (phaseDays < 13.7) {
+          name = 'Księżyc przybywający';
+          icon = '🌔';
+        } else if (phaseDays < 15.8) {
+          name = 'Pełnia';
+          icon = '🌕';
+        } else if (phaseDays < 21.1) {
+          name = 'Księżyc ubywający';
+          icon = '🌖';
+        } else if (phaseDays < 23.2) {
+          name = 'Ostatnia kwadra';
+          icon = '🌗';
+        } else {
+          name = 'Sierp ubywający';
+          icon = '🌘';
+        }
+
+        const dayInCycleStr = phaseDays.toFixed(1).replace('.', ',');
+        return {
+          name,
+          icon,
+          illuminationPct,
+          dayInCycleStr,
+          shortSummary: `${icon} ${name} (${illuminationPct}%)`
+        };
+      }
+
+      /**
+       * Przybliżone obliczenie wschodu i zachodu Słońca dla szerokości geograficznej Polski (52° N)
+       * i czasu środkowoeuropejskiego (UTC+1; w okresie letnim ostatnia niedziela marca – ostatnia niedziela października UTC+2).
+       */
+      function getSunTimesInfo(date) {
+        const y = date.getFullYear();
+        const dayOfYear = getDayOfYear(date);
+        const totalDays = getDaysInYear(y);
+
+        // Wyznaczenie czasu letniego (CEST = UTC+2) w Polsce
+        const marchLast = new Date(y, 2, 31);
+        const dstStartDay = 31 - marchLast.getDay(); // ostatnia niedziela marca
+        const octLast = new Date(y, 9, 31);
+        const dstEndDay = 31 - octLast.getDay();     // ostatnia niedziela października
+
+        const mIdx = date.getMonth();
+        const dNum = date.getDate();
+        const isDst =
+          (mIdx > 2 && mIdx < 9) ||
+          (mIdx === 2 && dNum >= dstStartDay) ||
+          (mIdx === 9 && dNum < dstEndDay);
+
+        const tzOffsetHours = isDst ? 2 : 1;
+        const latRad = (52.0 * Math.PI) / 180;
+
+        // Deklinacja słoneczna (przybliżenie astronomiczne)
+        const gamma = ((2 * Math.PI) / totalDays) * (dayOfYear - 1 + 12 / 24);
+        const declRad =
+          0.006918 -
+          0.399912 * Math.cos(gamma) +
+          0.070257 * Math.sin(gamma) -
+          0.006758 * Math.cos(2 * gamma) +
+          0.000907 * Math.sin(2 * gamma) -
+          0.002697 * Math.cos(3 * gamma) +
+          0.00148 * Math.sin(3 * gamma);
+
+        // Równanie czasu (w minutach)
+        const eqTimeMin =
+          229.18 *
+          (0.000075 +
+            0.001868 * Math.cos(gamma) -
+            0.032077 * Math.sin(gamma) -
+            0.014615 * Math.cos(2 * gamma) -
+            0.040849 * Math.sin(2 * gamma));
+
+        // Kąt godzinowy wschodu/zachodu (uwzględniając refrakcję atmosferyczną -0,833°)
+        const zenithRad = (90.833 * Math.PI) / 180;
+        const cosHa =
+          Math.cos(zenithRad) / (Math.cos(latRad) * Math.cos(declRad)) -
+          Math.tan(latRad) * Math.tan(declRad);
+        const clampedCosHa = Math.max(-1, Math.min(1, cosHa));
+        const haDeg = (Math.acos(clampedCosHa) * 180) / Math.PI;
+
+        // Południe słoneczne w minutach od północy czasu lokalnego
+        const solarNoonMin = 720 - eqTimeMin + tzOffsetHours * 60;
+        const sunriseMin = solarNoonMin - haDeg * 4;
+        const sunsetMin = solarNoonMin + haDeg * 4;
+
+        const dayLengthMin = Math.max(0, Math.round(sunsetMin - sunriseMin));
+        const lenH = Math.floor(dayLengthMin / 60);
+        const lenM = dayLengthMin % 60;
+
+        const sunriseStr = formatMinutesToHHMM(sunriseMin);
+        const sunsetStr = formatMinutesToHHMM(sunsetMin);
+
+        return {
+          sunriseStr,
+          sunsetStr,
+          shortLine: `🌅 ${sunriseStr} • 🌇 ${sunsetStr}`,
+          dayLengthStr: `${lenH} godz. ${pad2(lenM)} min`
+        };
+      }
+
+      // =========================================================
+      // GEOMETRIA ŁUKÓW PIERŚCIENIA KALENDARZOWEGO SVG
+      // =========================================================
+
+      /**
+       * Przelicza kąt zegarowy (0° na samej górze / godz. 12, rosnący zgodnie z ruchem wskazówek zegara)
+       * na współrzędne (x, y) na okręgu o promieniu r.
+       */
+      function polarPoint(cx, cy, r, clockDeg) {
+        const rad = ((clockDeg - 90) * Math.PI) / 180;
+        return {
+          x: cx + r * Math.cos(rad),
+          y: cy + r * Math.sin(rad)
+        };
+      }
+
+      /**
+       * Tworzy ścieżkę SVG wycinka pierścienia (donut wedge) od `startDeg` do `endDeg` (zgodnie z ruchem wskazówek zegara).
+       */
+      function donutSlicePath(cx, cy, rIn, rOut, startDeg, endDeg) {
+        let sweepDeg = endDeg - startDeg;
+        if (sweepDeg < 0) sweepDeg += 360;
+        if (sweepDeg >= 359.999) sweepDeg = 359.999;
+
+        const p1 = polarPoint(cx, cy, rOut, startDeg);
+        const p2 = polarPoint(cx, cy, rOut, startDeg + sweepDeg);
+        const p3 = polarPoint(cx, cy, rIn, startDeg + sweepDeg);
+        const p4 = polarPoint(cx, cy, rIn, startDeg);
+        const largeArc = sweepDeg > 180 ? 1 : 0;
+
+        return [
+          `M ${p1.x.toFixed(2)} ${p1.y.toFixed(2)}`,
+          `A ${rOut} ${rOut} 0 ${largeArc} 1 ${p2.x.toFixed(2)} ${p2.y.toFixed(2)}`,
+          `L ${p3.x.toFixed(2)} ${p3.y.toFixed(2)}`,
+          `A ${rIn} ${rIn} 0 ${largeArc} 0 ${p4.x.toFixed(2)} ${p4.y.toFixed(2)}`,
+          'Z'
+        ].join(' ');
+      }
+
+      /**
+       * Tworzy ścieżkę łuku do napisów wzdłuż pierścienia (automatycznie odwracaną w dolnej połowie,
+       * aby tekst nie był do góry nogami).
+       */
+      function textArcPath(cx, cy, r, startDeg, endDeg) {
+        const midDeg = (startDeg + endDeg) / 2;
+        const isBottom = midDeg > 95 && midDeg < 265;
+        if (!isBottom) {
+          const p1 = polarPoint(cx, cy, r, startDeg);
+          const p2 = polarPoint(cx, cy, r, endDeg);
+          return `M ${p1.x.toFixed(2)} ${p1.y.toFixed(2)} A ${r} ${r} 0 0 1 ${p2.x.toFixed(2)} ${p2.y.toFixed(2)}`;
+        } else {
+          const p1 = polarPoint(cx, cy, r, endDeg);
+          const p2 = polarPoint(cx, cy, r, startDeg);
+          return `M ${p1.x.toFixed(2)} ${p1.y.toFixed(2)} A ${r} ${r} 0 0 0 ${p2.x.toFixed(2)} ${p2.y.toFixed(2)}`;
+        }
+      }
+
+      // =========================================================
+      // RENDEROWANIE SCENY SVG (PIERŚCIEŃ ROKU + ZEGAR ANALOGOWY + CYFROWY)
+      // =========================================================
+
+      function renderClockScene() {
+        const d = state.currentDate;
+        const year = d.getFullYear();
+        const month = d.getMonth();
+        const day = d.getDate();
+        const hours = d.getHours();
+        const minutes = d.getMinutes();
+        const seconds = d.getSeconds();
+        const totalDaysInYear = getDaysInYear(year);
+        const dayOfYear = getDayOfYear(d); // 1 .. totalDaysInYear
+
+        const svgNS = 'http://www.w3.org/2000/svg';
+        const svg = document.createElementNS(svgNS, 'svg');
+        svg.setAttribute('class', 'clock-stage-svg');
+        svg.setAttribute('viewBox', `0 0 ${SIZE} ${SIZE}`);
+        svg.setAttribute('role', 'img');
+        svg.setAttribute('aria-label', 'Interaktywny zegar analogowo-cyfrowy otoczony pierścieniem miesięcy, dni i pór roku');
+
+        const defs = document.createElementNS(svgNS, 'defs');
+        svg.appendChild(defs);
+
+        // ---------------------------------------------------------
+        // 1. PIERŚCIEŃ ZEWNĘTRZNY: 4 PORY ROKU
+        // ---------------------------------------------------------
+        const seasonsBounds = [
+          { name: 'ZIMA',   startDay: 1,   endDay: 79,  fill: '#93c5fd', text: '#1e3a8a' },
+          { name: 'WIOSNA', startDay: 80,  endDay: 172, fill: '#86efac', text: '#14532d' },
+          { name: 'LATO',   startDay: 173, endDay: 265, fill: '#fde047', text: '#854d0e' },
+          { name: 'JESIEŃ', startDay: 266, endDay: 355, fill: '#fdba74', text: '#9a3412' },
+          { name: 'ZIMA',   startDay: 356, endDay: totalDaysInYear, fill: '#93c5fd', text: '#1e3a8a' }
+        ];
+        const leapShift = isLeapYear(year) ? 1 : 0;
+
+        seasonsBounds.forEach((sb, idx) => {
+          const sDay = idx === 0 ? 1 : sb.startDay + leapShift;
+          const eDay = idx === seasonsBounds.length - 1 ? totalDaysInYear : sb.endDay + leapShift;
+          const startDeg = ((sDay - 1) / totalDaysInYear) * 360;
+          const endDeg = (eDay / totalDaysInYear) * 360;
+
+          const wedge = document.createElementNS(svgNS, 'path');
+          wedge.setAttribute('d', donutSlicePath(CX, CY, R_SEASON_IN, R_SEASON_OUT, startDeg, endDeg));
+          wedge.setAttribute('fill', sb.fill);
+          wedge.setAttribute('stroke', '#ffffff');
+          wedge.setAttribute('stroke-width', '1.5');
+          svg.appendChild(wedge);
+
+          if (endDeg - startDeg > 18) {
+            const arcId = `season-arc-${idx}`;
+            const arc = document.createElementNS(svgNS, 'path');
+            arc.setAttribute('id', arcId);
+            arc.setAttribute('d', textArcPath(CX, CY, (R_SEASON_IN + R_SEASON_OUT) / 2, startDeg + 1, endDeg - 1));
+            defs.appendChild(arc);
+
+            const txt = document.createElementNS(svgNS, 'text');
+            txt.setAttribute('font-family', 'system-ui, sans-serif');
+            txt.setAttribute('font-size', '10.5');
+            txt.setAttribute('font-weight', '900');
+            txt.setAttribute('letter-spacing', '0.08em');
+            txt.setAttribute('fill', sb.text);
+            txt.setAttribute('dominant-baseline', 'central');
+
+            const tp = document.createElementNS(svgNS, 'textPath');
+            tp.setAttribute('href', `#${arcId}`);
+            tp.setAttribute('startOffset', '50%');
+            tp.setAttribute('text-anchor', 'middle');
+            tp.textContent = sb.name;
+            txt.appendChild(tp);
+            svg.appendChild(txt);
+          }
+        });
+
+        // ---------------------------------------------------------
+        // 2. PIERŚCIEŃ ŚRODKOWY: 12 MIESIĘCY + PIERŚCIEŃ WEWNĘTRZNY: DNI
+        // ---------------------------------------------------------
+        let dayCounter = 0;
+        for (let m = 0; m < 12; m++) {
+          const mDays = getDaysInMonth(year, m);
+          const mStartDeg = (dayCounter / totalDaysInYear) * 360;
+          const mEndDeg = ((dayCounter + mDays) / totalDaysInYear) * 360;
+          const isCurMonth = m === month;
+
+          const mWedge = document.createElementNS(svgNS, 'path');
+          mWedge.setAttribute('d', donutSlicePath(CX, CY, R_MONTH_IN, R_MONTH_OUT, mStartDeg, mEndDeg));
+          mWedge.setAttribute('fill', isCurMonth ? '#2563eb' : (m % 2 === 0 ? '#f1f5f9' : '#e2e8f0'));
+          mWedge.setAttribute('stroke', '#ffffff');
+          mWedge.setAttribute('stroke-width', '1.4');
+          mWedge.style.cursor = 'pointer';
+          mWedge.addEventListener('pointerenter', () => {
+            if (state.hoveredMonth !== m && !state.dragTarget) {
+              state.hoveredMonth = m;
+              renderClockScene();
+            }
+          });
+          mWedge.addEventListener('click', () => {
+            pauseLiveMode();
+            const safeDay = Math.min(day, mDays);
+            state.currentDate = new Date(year, m, safeDay, hours, minutes, seconds, 0);
+            updateAllUI();
+          });
+          svg.appendChild(mWedge);
+
+          const mArcId = `month-arc-${m}`;
+          const mArc = document.createElementNS(svgNS, 'path');
+          mArc.setAttribute('id', mArcId);
+          mArc.setAttribute('d', textArcPath(CX, CY, (R_MONTH_IN + R_MONTH_OUT) / 2, mStartDeg + 0.5, mEndDeg - 0.5));
+          defs.appendChild(mArc);
+
+          const mTxt = document.createElementNS(svgNS, 'text');
+          mTxt.setAttribute('font-family', 'system-ui, sans-serif');
+          mTxt.setAttribute('font-size', '11');
+          mTxt.setAttribute('font-weight', '800');
+          mTxt.setAttribute('letter-spacing', '0.04em');
+          mTxt.setAttribute('fill', isCurMonth ? '#ffffff' : '#1e293b');
+          mTxt.setAttribute('dominant-baseline', 'central');
+          mTxt.style.pointerEvents = 'none';
+
+          const mTp = document.createElementNS(svgNS, 'textPath');
+          mTp.setAttribute('href', `#${mArcId}`);
+          mTp.setAttribute('startOffset', '50%');
+          mTp.setAttribute('text-anchor', 'middle');
+          mTp.textContent = MONTHS_PL[m].name.toUpperCase();
+          mTxt.appendChild(mTp);
+          svg.appendChild(mTxt);
+
+          // Kliny pojedynczych dni w miesiącu (wszystkie dni roku widoczne na tarczy)
+          for (let dNum = 1; dNum <= mDays; dNum++) {
+            const globalDay = dayCounter + dNum;
+            const dStart = ((globalDay - 1) / totalDaysInYear) * 360;
+            const dEnd = (globalDay / totalDaysInYear) * 360;
+            const isSelectedDay = globalDay === dayOfYear;
+            const isHoveredDay = globalDay === state.hoveredGlobalDay;
+
+            const dayWedge = document.createElementNS(svgNS, 'path');
+            dayWedge.setAttribute('class', 'day-wedge-clickable' + (isHoveredDay ? ' day-wedge-hovered' : ''));
+            dayWedge.setAttribute('d', donutSlicePath(CX, CY, R_DAYS_IN, R_DAYS_OUT, dStart, dEnd));
+            dayWedge.setAttribute('fill', isSelectedDay ? '#dc2626' : (dNum % 5 === 0 ? '#dbeafe' : '#ffffff'));
+            dayWedge.setAttribute('stroke', dNum % 5 === 0 ? '#60a5fa' : '#cbd5e1');
+            dayWedge.setAttribute('stroke-width', dNum % 5 === 0 ? '0.95' : '0.55');
+
+            const hoverDateObj = new Date(year, m, dNum, 12, 0, 0, 0);
+            const weekdayIdx = hoverDateObj.getDay();
+            const weekdayName = WEEKDAYS_PL[weekdayIdx];
+            const weekdayStyle = WEEKDAY_STYLES[weekdayIdx];
+            const seasonForDay = getSeasonInfo(hoverDateObj);
+            const moonForDay = getMoonPhaseInfo(hoverDateObj);
+            const sunForDay = getSunTimesInfo(hoverDateObj);
+            const dateLabelStr = `${dNum} ${MONTHS_PL[m].genitive} ${year} r.`;
+
+            dayWedge.addEventListener('pointerenter', (e) => {
+              state.hoveredGlobalDay = globalDay;
+              if (state.hoveredMonth !== m && !state.dragTarget) {
+                state.hoveredMonth = m;
+                renderClockScene();
+                return;
+              }
+              dayWedge.classList.add('day-wedge-hovered');
+              dayTxt.setAttribute('fill', '#713f12');
+              dayTxt.setAttribute('font-weight', '900');
+              showDayTooltip(e, dateLabelStr, weekdayName, weekdayStyle, seasonForDay, moonForDay, sunForDay);
+            });
+            dayWedge.addEventListener('pointermove', (e) => {
+              positionDayTooltip(e);
+            });
+            dayWedge.addEventListener('pointerleave', () => {
+              if (state.hoveredGlobalDay === globalDay) {
+                state.hoveredGlobalDay = null;
+              }
+              dayWedge.classList.remove('day-wedge-hovered');
+              dayTxt.setAttribute('fill', isSelectedDay ? '#ffffff' : (dNum === 1 || dNum % 5 === 0 ? '#1e3a8a' : '#334155'));
+              dayTxt.setAttribute('font-weight', isSelectedDay || dNum === 1 || dNum % 5 === 0 ? '900' : '700');
+              hideDayTooltip();
+            });
+            dayWedge.addEventListener('click', () => {
+              state.hoveredGlobalDay = null;
+              hideDayTooltip();
+              pauseLiveMode();
+              state.currentDate = dateFromDayOfYear(year, globalDay, state.currentDate);
+              updateAllUI();
+            });
+            svg.appendChild(dayWedge);
+
+            // Numer każdego dnia roku wyświetlany zawsze pionowo (bez obracania)
+            const midD = (dStart + dEnd) / 2;
+            const rLbl = (R_DAYS_IN + R_DAYS_OUT) / 2;
+            const lp = polarPoint(CX, CY, rLbl, midD);
+
+            const dayTxt = document.createElementNS(svgNS, 'text');
+            dayTxt.setAttribute('x', lp.x.toFixed(2));
+            dayTxt.setAttribute('y', lp.y.toFixed(2));
+            dayTxt.setAttribute('text-anchor', 'middle');
+            dayTxt.setAttribute('dominant-baseline', 'central');
+            dayTxt.setAttribute('font-family', 'ui-monospace, monospace');
+            dayTxt.setAttribute('font-size', isSelectedDay ? '7.2' : '5.1');
+            dayTxt.setAttribute('font-weight', isSelectedDay || dNum === 1 || dNum % 5 === 0 ? '900' : '700');
+            dayTxt.setAttribute('fill', isHoveredDay ? '#713f12' : (isSelectedDay ? '#ffffff' : (dNum === 1 || dNum % 5 === 0 ? '#1e3a8a' : '#334155')));
+            dayTxt.style.pointerEvents = 'none';
+            dayTxt.textContent = String(dNum);
+            svg.appendChild(dayTxt);
+          }
+
+          dayCounter += mDays;
+        }
+
+        // ---------------------------------------------------------
+        // 3. INTERAKTYWNY ZNACZNIK AKTUALNEJ DATY NA PIERŚCIENIU ROKU
+        // ---------------------------------------------------------
+        const dateMidDeg = ((dayOfYear - 0.5) / totalDaysInYear) * 360;
+        const markerTip = polarPoint(CX, CY, R_DAYS_IN - 3, dateMidDeg);
+        const markerOuter = polarPoint(CX, CY, R_SEASON_OUT + 5, dateMidDeg);
+        const handlePt = polarPoint(CX, CY, (R_DAYS_IN + R_DAYS_OUT) / 2, dateMidDeg);
+
+        const dateMarkerG = document.createElementNS(svgNS, 'g');
+        dateMarkerG.setAttribute('class', 'date-marker-drag' + (state.dragTarget === 'date' ? ' is-dragging' : ''));
+        dateMarkerG.setAttribute('title', 'Przeciągnij, aby zmienić datę na pierścieniu roku');
+
+        const markerLine = document.createElementNS(svgNS, 'line');
+        markerLine.setAttribute('x1', markerTip.x.toFixed(2));
+        markerLine.setAttribute('y1', markerTip.y.toFixed(2));
+        markerLine.setAttribute('x2', markerOuter.x.toFixed(2));
+        markerLine.setAttribute('y2', markerOuter.y.toFixed(2));
+        markerLine.setAttribute('stroke', '#dc2626');
+        markerLine.setAttribute('stroke-width', '2.6');
+        markerLine.setAttribute('stroke-linecap', 'round');
+        dateMarkerG.appendChild(markerLine);
+
+        const dateHit = document.createElementNS(svgNS, 'circle');
+        dateHit.setAttribute('cx', handlePt.x.toFixed(2));
+        dateHit.setAttribute('cy', handlePt.y.toFixed(2));
+        dateHit.setAttribute('r', '18');
+        dateHit.setAttribute('fill', 'transparent');
+        dateMarkerG.appendChild(dateHit);
+
+        const dateHalo = document.createElementNS(svgNS, 'circle');
+        dateHalo.setAttribute('class', 'date-halo');
+        dateHalo.setAttribute('cx', handlePt.x.toFixed(2));
+        dateHalo.setAttribute('cy', handlePt.y.toFixed(2));
+        dateHalo.setAttribute('r', '13');
+        dateHalo.setAttribute('fill', '#dc2626');
+        dateMarkerG.appendChild(dateHalo);
+
+        const dateKnob = document.createElementNS(svgNS, 'circle');
+        dateKnob.setAttribute('cx', handlePt.x.toFixed(2));
+        dateKnob.setAttribute('cy', handlePt.y.toFixed(2));
+        dateKnob.setAttribute('r', '7.5');
+        dateKnob.setAttribute('fill', '#dc2626');
+        dateKnob.setAttribute('stroke', '#ffffff');
+        dateKnob.setAttribute('stroke-width', '2.2');
+        dateMarkerG.appendChild(dateKnob);
+
+        dateMarkerG.addEventListener('pointerdown', (e) => startDrag(e, 'date', dateMarkerG));
+        svg.appendChild(dateMarkerG);
+
+        // ---------------------------------------------------------
+        // 4. TARCZA ZEGARA ANALOGOWEGO
+        // ---------------------------------------------------------
+        const rimCircle = document.createElementNS(svgNS, 'circle');
+        rimCircle.setAttribute('cx', String(CX));
+        rimCircle.setAttribute('cy', String(CY));
+        rimCircle.setAttribute('r', String(R_CLOCK_RIM));
+        rimCircle.setAttribute('fill', '#1e293b');
+        svg.appendChild(rimCircle);
+
+        const faceCircle = document.createElementNS(svgNS, 'circle');
+        faceCircle.setAttribute('cx', String(CX));
+        faceCircle.setAttribute('cy', String(CY));
+        faceCircle.setAttribute('r', String(R_CLOCK_FACE));
+        faceCircle.setAttribute('fill', '#ffffff');
+        faceCircle.setAttribute('stroke', '#94a3b8');
+        faceCircle.setAttribute('stroke-width', '2');
+        svg.appendChild(faceCircle);
+
+        // 60 kresek minutowych i 12 godzinowych + cyfry (arabskie lub rzymskie)
+        for (let mTick = 0; mTick < 60; mTick++) {
+          const deg = mTick * 6;
+          const isHourTick = mTick % 5 === 0;
+          const pOut = polarPoint(CX, CY, R_CLOCK_FACE - 6, deg);
+          const pIn = polarPoint(CX, CY, R_CLOCK_FACE - (isHourTick ? 19 : 12), deg);
+
+          const tick = document.createElementNS(svgNS, 'line');
+          tick.setAttribute('x1', pOut.x.toFixed(2));
+          tick.setAttribute('y1', pOut.y.toFixed(2));
+          tick.setAttribute('x2', pIn.x.toFixed(2));
+          tick.setAttribute('y2', pIn.y.toFixed(2));
+          tick.setAttribute('stroke', isHourTick ? '#0f172a' : '#94a3b8');
+          tick.setAttribute('stroke-width', isHourTick ? '3.2' : '1.4');
+          tick.setAttribute('stroke-linecap', 'round');
+          svg.appendChild(tick);
+
+          if (isHourTick) {
+            const hIdx = mTick / 5; // 0 = 12, 1 = 1, ..., 11 = 11
+            const numPos = polarPoint(CX, CY, R_CLOCK_FACE - 40, deg);
+            const numTxt = document.createElementNS(svgNS, 'text');
+            numTxt.setAttribute('x', numPos.x.toFixed(2));
+            numTxt.setAttribute('y', numPos.y.toFixed(2));
+            numTxt.setAttribute('text-anchor', 'middle');
+            numTxt.setAttribute('dominant-baseline', 'central');
+            numTxt.setAttribute('font-family', state.numeralStyle === 'roman' ? 'Georgia, "Times New Roman", serif' : 'system-ui, sans-serif');
+            numTxt.setAttribute('font-size', state.numeralStyle === 'roman' ? '19' : '21');
+            numTxt.setAttribute('font-weight', '800');
+            numTxt.setAttribute('fill', '#0f172a');
+            numTxt.textContent = state.numeralStyle === 'roman'
+              ? ROMAN_CLOCK[hIdx]
+              : String(hIdx === 0 ? 12 : hIdx);
+            svg.appendChild(numTxt);
+          }
+        }
+
+        // ---------------------------------------------------------
+        // 5. ZEGAR CYFROWY I BIEŻĄCA DATA WEWNĄTRZ TARCZY
+        // ---------------------------------------------------------
+        if (state.showDigital) {
+          let dispHour = hours;
+          let ampmLabel = '';
+          if (!state.use24h) {
+            ampmLabel = hours >= 12 ? 'PM' : 'AM';
+            dispHour = hours % 12;
+            if (dispHour === 0) dispHour = 12;
+          }
+
+          const timeText = `${pad2(dispHour)}:${pad2(minutes)}:${pad2(seconds)}`;
+          const dateWordsText = `${day} ${MONTHS_PL[month].genitive} ${year}`;
+          const dateShortWeekdayText = `${pad2(day)}.${pad2(month + 1)}.${year} • ${WEEKDAYS_PL[d.getDay()]}`;
+
+          const digBoxW = state.use24h ? 186 : 210;
+          const digBoxH = 68;
+          const digBoxX = CX - digBoxW / 2;
+          const digBoxY = CY + 42;
+
+          const digRect = document.createElementNS(svgNS, 'rect');
+          digRect.setAttribute('x', digBoxX.toFixed(1));
+          digRect.setAttribute('y', digBoxY.toFixed(1));
+          digRect.setAttribute('width', String(digBoxW));
+          digRect.setAttribute('height', String(digBoxH));
+          digRect.setAttribute('rx', '11');
+          digRect.setAttribute('fill', '#0f172a');
+          digRect.setAttribute('stroke', '#334155');
+          digRect.setAttribute('stroke-width', '2');
+          svg.appendChild(digRect);
+
+          // Godzina cyfrowa
+          const digTime = document.createElementNS(svgNS, 'text');
+          digTime.setAttribute('x', String(state.use24h ? CX : CX - 16));
+          digTime.setAttribute('y', (digBoxY + 21).toFixed(1));
+          digTime.setAttribute('text-anchor', 'middle');
+          digTime.setAttribute('dominant-baseline', 'central');
+          digTime.setAttribute('font-family', 'ui-monospace, monospace');
+          digTime.setAttribute('font-size', '22');
+          digTime.setAttribute('font-weight', '800');
+          digTime.setAttribute('fill', '#38bdf8');
+          digTime.textContent = timeText;
+          svg.appendChild(digTime);
+
+          if (!state.use24h) {
+            const ampmTxt = document.createElementNS(svgNS, 'text');
+            ampmTxt.setAttribute('x', (digBoxX + digBoxW - 22).toFixed(1));
+            ampmTxt.setAttribute('y', (digBoxY + 21).toFixed(1));
+            ampmTxt.setAttribute('text-anchor', 'middle');
+            ampmTxt.setAttribute('dominant-baseline', 'central');
+            ampmTxt.setAttribute('font-family', 'system-ui, sans-serif');
+            ampmTxt.setAttribute('font-size', '11');
+            ampmTxt.setAttribute('font-weight', '900');
+            ampmTxt.setAttribute('fill', '#facc15');
+            ampmTxt.textContent = ampmLabel;
+            svg.appendChild(ampmTxt);
+          }
+
+          // Linia oddzielająca czas od daty
+          const digSep = document.createElementNS(svgNS, 'line');
+          digSep.setAttribute('x1', (digBoxX + 12).toFixed(1));
+          digSep.setAttribute('y1', (digBoxY + 37).toFixed(1));
+          digSep.setAttribute('x2', (digBoxX + digBoxW - 12).toFixed(1));
+          digSep.setAttribute('y2', (digBoxY + 37).toFixed(1));
+          digSep.setAttribute('stroke', '#334155');
+          digSep.setAttribute('stroke-width', '1');
+          svg.appendChild(digSep);
+
+          // Pełna data słowna z kalendarza
+          const digDate1 = document.createElementNS(svgNS, 'text');
+          digDate1.setAttribute('x', String(CX));
+          digDate1.setAttribute('y', (digBoxY + 47).toFixed(1));
+          digDate1.setAttribute('text-anchor', 'middle');
+          digDate1.setAttribute('dominant-baseline', 'central');
+          digDate1.setAttribute('font-family', 'system-ui, sans-serif');
+          digDate1.setAttribute('font-size', '11');
+          digDate1.setAttribute('font-weight', '800');
+          digDate1.setAttribute('fill', '#f8fafc');
+          digDate1.textContent = dateWordsText;
+          svg.appendChild(digDate1);
+
+          // Data numeryczna i dzień tygodnia
+          const digDate2 = document.createElementNS(svgNS, 'text');
+          digDate2.setAttribute('x', String(CX));
+          digDate2.setAttribute('y', (digBoxY + 59).toFixed(1));
+          digDate2.setAttribute('text-anchor', 'middle');
+          digDate2.setAttribute('dominant-baseline', 'central');
+          digDate2.setAttribute('font-family', 'ui-monospace, monospace');
+          digDate2.setAttribute('font-size', '9.5');
+          digDate2.setAttribute('font-weight', '700');
+          digDate2.setAttribute('fill', '#94a3b8');
+          digDate2.textContent = dateShortWeekdayText;
+          svg.appendChild(digDate2);
+        }
+
+        // ---------------------------------------------------------
+        // 6. INTERAKTYWNE WSKAZÓWKI: GODZINOWA, MINUTOWA I SEKUNDOWA
+        // ---------------------------------------------------------
+        const secAngle = seconds * 6;
+        const minAngle = (minutes + seconds / 60) * 6;
+        const hourAngle = ((hours % 12) + minutes / 60 + seconds / 3600) * 30;
+
+        // Wskazówka godzinowa (granatowa)
+        const hourTip = polarPoint(CX, CY, 118, hourAngle);
+        const hourTail = polarPoint(CX, CY, -22, hourAngle);
+        const hourG = document.createElementNS(svgNS, 'g');
+        hourG.setAttribute('class', 'hand-drag-group' + (state.dragTarget === 'hour' ? ' is-dragging' : ''));
+        hourG.setAttribute('title', 'Chwyć i obracaj wskazówkę godzinową');
+
+        const hourLine = document.createElementNS(svgNS, 'line');
+        hourLine.setAttribute('x1', hourTail.x.toFixed(2));
+        hourLine.setAttribute('y1', hourTail.y.toFixed(2));
+        hourLine.setAttribute('x2', hourTip.x.toFixed(2));
+        hourLine.setAttribute('y2', hourTip.y.toFixed(2));
+        hourLine.setAttribute('stroke', '#1e3a8a');
+        hourLine.setAttribute('stroke-width', '8');
+        hourLine.setAttribute('stroke-linecap', 'round');
+        hourG.appendChild(hourLine);
+
+        const hourHit = document.createElementNS(svgNS, 'circle');
+        hourHit.setAttribute('cx', hourTip.x.toFixed(2));
+        hourHit.setAttribute('cy', hourTip.y.toFixed(2));
+        hourHit.setAttribute('r', '20');
+        hourHit.setAttribute('fill', 'transparent');
+        hourG.appendChild(hourHit);
+
+        const hourHalo = document.createElementNS(svgNS, 'circle');
+        hourHalo.setAttribute('class', 'hand-halo');
+        hourHalo.setAttribute('cx', hourTip.x.toFixed(2));
+        hourHalo.setAttribute('cy', hourTip.y.toFixed(2));
+        hourHalo.setAttribute('r', '14');
+        hourHalo.setAttribute('fill', '#2563eb');
+        hourG.appendChild(hourHalo);
+
+        const hourKnob = document.createElementNS(svgNS, 'circle');
+        hourKnob.setAttribute('cx', hourTip.x.toFixed(2));
+        hourKnob.setAttribute('cy', hourTip.y.toFixed(2));
+        hourKnob.setAttribute('r', '6');
+        hourKnob.setAttribute('fill', '#2563eb');
+        hourKnob.setAttribute('stroke', '#ffffff');
+        hourKnob.setAttribute('stroke-width', '1.8');
+        hourG.appendChild(hourKnob);
+
+        hourG.addEventListener('pointerdown', (e) => startDrag(e, 'hour', hourG));
+        svg.appendChild(hourG);
+
+        // Wskazówka minutowa (niebieska, dłuższa)
+        const minTip = polarPoint(CX, CY, 166, minAngle);
+        const minTail = polarPoint(CX, CY, -28, minAngle);
+        const minG = document.createElementNS(svgNS, 'g');
+        minG.setAttribute('class', 'hand-drag-group' + (state.dragTarget === 'minute' ? ' is-dragging' : ''));
+        minG.setAttribute('title', 'Chwyć i obracaj wskazówkę minutową');
+
+        const minLine = document.createElementNS(svgNS, 'line');
+        minLine.setAttribute('x1', minTail.x.toFixed(2));
+        minLine.setAttribute('y1', minTail.y.toFixed(2));
+        minLine.setAttribute('x2', minTip.x.toFixed(2));
+        minLine.setAttribute('y2', minTip.y.toFixed(2));
+        minLine.setAttribute('stroke', '#2563eb');
+        minLine.setAttribute('stroke-width', '5.5');
+        minLine.setAttribute('stroke-linecap', 'round');
+        minG.appendChild(minLine);
+
+        const minHit = document.createElementNS(svgNS, 'circle');
+        minHit.setAttribute('cx', minTip.x.toFixed(2));
+        minHit.setAttribute('cy', minTip.y.toFixed(2));
+        minHit.setAttribute('r', '20');
+        minHit.setAttribute('fill', 'transparent');
+        minG.appendChild(minHit);
+
+        const minHalo = document.createElementNS(svgNS, 'circle');
+        minHalo.setAttribute('class', 'hand-halo');
+        minHalo.setAttribute('cx', minTip.x.toFixed(2));
+        minHalo.setAttribute('cy', minTip.y.toFixed(2));
+        minHalo.setAttribute('r', '13');
+        minHalo.setAttribute('fill', '#0d9488');
+        minG.appendChild(minHalo);
+
+        const minKnob = document.createElementNS(svgNS, 'circle');
+        minKnob.setAttribute('cx', minTip.x.toFixed(2));
+        minKnob.setAttribute('cy', minTip.y.toFixed(2));
+        minKnob.setAttribute('r', '5.5');
+        minKnob.setAttribute('fill', '#0d9488');
+        minKnob.setAttribute('stroke', '#ffffff');
+        minKnob.setAttribute('stroke-width', '1.8');
+        minG.appendChild(minKnob);
+
+        minG.addEventListener('pointerdown', (e) => startDrag(e, 'minute', minG));
+        svg.appendChild(minG);
+
+        // Wskazówka sekundowa (czerwona, opcjonalna)
+        if (state.showSeconds) {
+          const secTip = polarPoint(CX, CY, 184, secAngle);
+          const secTail = polarPoint(CX, CY, -34, secAngle);
+          const secG = document.createElementNS(svgNS, 'g');
+          secG.setAttribute('class', 'hand-drag-group' + (state.dragTarget === 'second' ? ' is-dragging' : ''));
+          secG.setAttribute('title', 'Chwyć i obracaj wskazówkę sekundową');
+
+          const secLine = document.createElementNS(svgNS, 'line');
+          secLine.setAttribute('x1', secTail.x.toFixed(2));
+          secLine.setAttribute('y1', secTail.y.toFixed(2));
+          secLine.setAttribute('x2', secTip.x.toFixed(2));
+          secLine.setAttribute('y2', secTip.y.toFixed(2));
+          secLine.setAttribute('stroke', '#dc2626');
+          secLine.setAttribute('stroke-width', '2.5');
+          secLine.setAttribute('stroke-linecap', 'round');
+          secG.appendChild(secLine);
+
+          const secHit = document.createElementNS(svgNS, 'circle');
+          secHit.setAttribute('cx', secTip.x.toFixed(2));
+          secHit.setAttribute('cy', secTip.y.toFixed(2));
+          secHit.setAttribute('r', '18');
+          secHit.setAttribute('fill', 'transparent');
+          secG.appendChild(secHit);
+
+          const secKnob = document.createElementNS(svgNS, 'circle');
+          secKnob.setAttribute('cx', secTip.x.toFixed(2));
+          secKnob.setAttribute('cy', secTip.y.toFixed(2));
+          secKnob.setAttribute('r', '4.2');
+          secKnob.setAttribute('fill', '#dc2626');
+          secKnob.setAttribute('stroke', '#ffffff');
+          secKnob.setAttribute('stroke-width', '1.5');
+          secG.appendChild(secKnob);
+
+          secG.addEventListener('pointerdown', (e) => startDrag(e, 'second', secG));
+          svg.appendChild(secG);
+        }
+
+        // Środkowa oś wskazówek
+        const centerCap = document.createElementNS(svgNS, 'circle');
+        centerCap.setAttribute('cx', String(CX));
+        centerCap.setAttribute('cy', String(CY));
+        centerCap.setAttribute('r', '8.5');
+        centerCap.setAttribute('fill', '#0f172a');
+        centerCap.setAttribute('stroke', '#ffffff');
+        centerCap.setAttribute('stroke-width', '2.5');
+        svg.appendChild(centerCap);
+
+        // ---------------------------------------------------------
+        // 7. POWIĘKSZENIE (LUPA) NAJECHANEGO MIESIĄCA I NUMERÓW DNI
+        // ---------------------------------------------------------
+        if (state.hoveredMonth !== null && !state.dragTarget && state.monthZoomScale > 1.01) {
+          const hm = state.hoveredMonth;
+          const zScale = state.monthZoomScale;
+          let daysBeforeMonth = 0;
+          for (let i = 0; i < hm; i++) {
+            daysBeforeMonth += getDaysInMonth(year, i);
+          }
+          const mDaysCount = getDaysInMonth(year, hm);
+
+          // Rozszerzamy kątowo wycinek proporcjonalnie do wybranego mnożnika powiększenia
+          const origStartDeg = (daysBeforeMonth / totalDaysInYear) * 360;
+          const origEndDeg = ((daysBeforeMonth + mDaysCount) / totalDaysInYear) * 360;
+          const origMidDeg = (origStartDeg + origEndDeg) / 2;
+          const origSpanDeg = origEndDeg - origStartDeg;
+
+          const zoomSpanDeg = Math.min(135, origSpanDeg * (1 + (zScale - 1) * 1.15));
+          const zoomStartDeg = origMidDeg - zoomSpanDeg / 2;
+          const zoomEndDeg = origMidDeg + zoomSpanDeg / 2;
+
+          // Promienie lupy skalowane płynnie między pierścieniem bazowym a powiększonym
+          const zoomFactor = Math.min(1.35, (zScale - 1) / 1.0); // 0 przy 1x, 1 przy 2x, 1.35 przy 3x
+          const Z_DAYS_IN = Math.round(R_DAYS_IN - 39 * zoomFactor);
+          const Z_DAYS_OUT = Math.round(R_DAYS_OUT + 18 * zoomFactor);
+          const Z_MONTH_IN = Z_DAYS_OUT + 2;
+          const Z_MONTH_OUT = Math.min(365, Math.round(R_MONTH_OUT + 28 * zoomFactor));
+
+          const zoomGroup = document.createElementNS(svgNS, 'g');
+          zoomGroup.setAttribute('aria-label', `Powiększenie miesiąca ${zScale}x: ${MONTHS_PL[hm].name}`);
+
+          // Cień / obwódka całego powiększonego wycinka
+          const zoomBackdrop = document.createElementNS(svgNS, 'path');
+          zoomBackdrop.setAttribute('d', donutSlicePath(CX, CY, Z_DAYS_IN - 2, Z_MONTH_OUT + 2, zoomStartDeg - 0.8, zoomEndDeg + 0.8));
+          zoomBackdrop.setAttribute('fill', '#ffffff');
+          zoomBackdrop.setAttribute('stroke', '#1d4ed8');
+          zoomBackdrop.setAttribute('stroke-width', '2.6');
+          zoomGroup.appendChild(zoomBackdrop);
+
+          // Powiększona belka nagłówka miesiąca
+          const zMonthWedge = document.createElementNS(svgNS, 'path');
+          zMonthWedge.setAttribute('d', donutSlicePath(CX, CY, Z_MONTH_IN, Z_MONTH_OUT, zoomStartDeg, zoomEndDeg));
+          zMonthWedge.setAttribute('fill', '#1d4ed8');
+          zMonthWedge.setAttribute('stroke', '#ffffff');
+          zMonthWedge.setAttribute('stroke-width', '1.5');
+          zoomGroup.appendChild(zMonthWedge);
+
+          const zArcId = `zoom-month-arc-${hm}`;
+          const zArc = document.createElementNS(svgNS, 'path');
+          zArc.setAttribute('id', zArcId);
+          zArc.setAttribute('d', textArcPath(CX, CY, (Z_MONTH_IN + Z_MONTH_OUT) / 2, zoomStartDeg + 1, zoomEndDeg - 1));
+          defs.appendChild(zArc);
+
+          const monthFontSize = Math.min(22, Math.max(12, 11 + (zScale - 1) * 6.5));
+          const zMonthTxt = document.createElementNS(svgNS, 'text');
+          zMonthTxt.setAttribute('font-family', 'system-ui, sans-serif');
+          zMonthTxt.setAttribute('font-size', monthFontSize.toFixed(1));
+          zMonthTxt.setAttribute('font-weight', '900');
+          zMonthTxt.setAttribute('letter-spacing', '0.06em');
+          zMonthTxt.setAttribute('fill', '#ffffff');
+          zMonthTxt.setAttribute('dominant-baseline', 'central');
+          zMonthTxt.style.pointerEvents = 'none';
+
+          const zMonthTp = document.createElementNS(svgNS, 'textPath');
+          zMonthTp.setAttribute('href', `#${zArcId}`);
+          zMonthTp.setAttribute('startOffset', '50%');
+          zMonthTp.setAttribute('text-anchor', 'middle');
+          zMonthTp.textContent = `${MONTHS_PL[hm].name.toUpperCase()} (${mDaysCount} DNI)`;
+          zMonthTxt.appendChild(zMonthTp);
+          zoomGroup.appendChild(zMonthTxt);
+
+          // Powiększone kliny wszystkich dni miesiąca (czcionka skalowana dokładnie według ustawienia zScale)
+          const baseFontNormal = (5.1 * zScale).toFixed(2);
+          const baseFontSelected = (7.2 * zScale).toFixed(2);
+
+          for (let dNum = 1; dNum <= mDaysCount; dNum++) {
+            const globalDay = daysBeforeMonth + dNum;
+            const dStart = zoomStartDeg + ((dNum - 1) / mDaysCount) * zoomSpanDeg;
+            const dEnd = zoomStartDeg + (dNum / mDaysCount) * zoomSpanDeg;
+            const isSelDay = globalDay === dayOfYear;
+            const isHovDay = globalDay === state.hoveredGlobalDay;
+
+            const zDayWedge = document.createElementNS(svgNS, 'path');
+            zDayWedge.setAttribute('class', 'day-wedge-clickable' + (isHovDay ? ' day-wedge-hovered' : ''));
+            zDayWedge.setAttribute('d', donutSlicePath(CX, CY, Z_DAYS_IN, Z_DAYS_OUT, dStart, dEnd));
+            zDayWedge.setAttribute('fill', isSelDay ? '#dc2626' : (dNum % 5 === 0 ? '#dbeafe' : '#ffffff'));
+            zDayWedge.setAttribute('stroke', dNum % 5 === 0 ? '#3b82f6' : '#94a3b8');
+            zDayWedge.setAttribute('stroke-width', dNum % 5 === 0 ? '1.2' : '0.75');
+
+            const hoverDateObj = new Date(year, hm, dNum, 12, 0, 0, 0);
+            const weekdayIdx = hoverDateObj.getDay();
+            const weekdayName = WEEKDAYS_PL[weekdayIdx];
+            const weekdayStyle = WEEKDAY_STYLES[weekdayIdx];
+            const seasonForDay = getSeasonInfo(hoverDateObj);
+            const moonForDay = getMoonPhaseInfo(hoverDateObj);
+            const sunForDay = getSunTimesInfo(hoverDateObj);
+            const dateLabelStr = `${dNum} ${MONTHS_PL[hm].genitive} ${year} r.`;
+
+            zDayWedge.addEventListener('pointerenter', (e) => {
+              state.hoveredGlobalDay = globalDay;
+              zDayWedge.classList.add('day-wedge-hovered');
+              zDayTxt.setAttribute('fill', '#713f12');
+              zDayTxt.setAttribute('font-weight', '900');
+              showDayTooltip(e, dateLabelStr, weekdayName, weekdayStyle, seasonForDay, moonForDay, sunForDay);
+            });
+            zDayWedge.addEventListener('pointermove', (e) => {
+              positionDayTooltip(e);
+            });
+            zDayWedge.addEventListener('pointerleave', () => {
+              if (state.hoveredGlobalDay === globalDay) {
+                state.hoveredGlobalDay = null;
+              }
+              zDayWedge.classList.remove('day-wedge-hovered');
+              zDayTxt.setAttribute('fill', isSelDay ? '#ffffff' : (dNum === 1 || dNum % 5 === 0 ? '#1e3a8a' : '#0f172a'));
+              zDayTxt.setAttribute('font-weight', isSelDay || dNum === 1 || dNum % 5 === 0 ? '900' : '700');
+              hideDayTooltip();
+            });
+            zDayWedge.addEventListener('click', () => {
+              state.hoveredGlobalDay = null;
+              hideDayTooltip();
+              pauseLiveMode();
+              state.currentDate = dateFromDayOfYear(year, globalDay, state.currentDate);
+              updateAllUI();
+            });
+            zoomGroup.appendChild(zDayWedge);
+
+            const midD = (dStart + dEnd) / 2;
+            const rLbl = (Z_DAYS_IN + Z_DAYS_OUT) / 2;
+            const lp = polarPoint(CX, CY, rLbl, midD);
+
+            const zDayTxt = document.createElementNS(svgNS, 'text');
+            zDayTxt.setAttribute('x', lp.x.toFixed(2));
+            zDayTxt.setAttribute('y', lp.y.toFixed(2));
+            zDayTxt.setAttribute('text-anchor', 'middle');
+            zDayTxt.setAttribute('dominant-baseline', 'central');
+            zDayTxt.setAttribute('font-family', 'ui-monospace, monospace');
+            zDayTxt.setAttribute('font-size', isSelDay ? baseFontSelected : baseFontNormal);
+            zDayTxt.setAttribute('font-weight', isSelDay || dNum === 1 || dNum % 5 === 0 ? '900' : '700');
+            zDayTxt.setAttribute('fill', isHovDay ? '#713f12' : (isSelDay ? '#ffffff' : (dNum === 1 || dNum % 5 === 0 ? '#1e3a8a' : '#0f172a')));
+            zDayTxt.style.pointerEvents = 'none';
+            zDayTxt.textContent = String(dNum);
+            zoomGroup.appendChild(zDayTxt);
+          }
+
+          svg.appendChild(zoomGroup);
+        }
+
+        // Wyłączenie lupy po opuszczeniu obszaru pierścienia kalendarza lub całej sceny SVG
+        svg.addEventListener('pointermove', (e) => {
+          if (state.hoveredMonth === null || state.dragTarget) return;
+          const rect = svg.getBoundingClientRect();
+          if (rect.width <= 0 || rect.height <= 0) return;
+          const sx = ((e.clientX - rect.left) / rect.width) * SIZE;
+          const sy = ((e.clientY - rect.top) / rect.height) * SIZE;
+          const dist = Math.hypot(sx - CX, sy - CY);
+          const innerLimit = Math.min(200, Math.round(R_DAYS_IN - 39 * Math.max(0, state.monthZoomScale - 1)) - 4);
+          if (dist < innerLimit || dist > 366) {
+            state.hoveredMonth = null;
+            state.hoveredGlobalDay = null;
+            hideDayTooltip();
+            renderClockScene();
+          }
+        });
+
+        svg.addEventListener('pointerleave', () => {
+          if (state.hoveredMonth !== null || state.hoveredGlobalDay !== null) {
+            state.hoveredMonth = null;
+            state.hoveredGlobalDay = null;
+            hideDayTooltip();
+            renderClockScene();
+          }
+        });
+
+        svg.addEventListener('pointerleave', () => {
+          if (state.hoveredMonth !== null) {
+            state.hoveredMonth = null;
+            hideDayTooltip();
+            renderClockScene();
+          }
+        });
+
+        elNotebookShell.innerHTML = '';
+        elNotebookShell.appendChild(svg);
+        elNotebookShell.appendChild(elDayTooltip);
+        elNotebookShell.appendChild(elBtnExitFullscreen);
+        state.svgEl = svg;
+      }
+
+      // Przycisk wyjścia z pełnego ekranu wewnątrz kontenera tarczy
+      const elBtnExitFullscreen = document.createElement('button');
+      elBtnExitFullscreen.type = 'button';
+      elBtnExitFullscreen.className = 'btn-exit-fullscreen';
+      elBtnExitFullscreen.textContent = '✕ Zamknij pełny ekran';
+      elBtnExitFullscreen.title = 'Wyjdź z trybu pełnoekranowego (Esc)';
+
+      function isClockFullscreen() {
+        return Boolean(
+          document.fullscreenElement === elNotebookShell ||
+          document.webkitFullscreenElement === elNotebookShell ||
+          elNotebookShell.classList.contains('is-pseudo-fullscreen')
+        );
+      }
+
+      function syncFullscreenButtonLabel() {
+        elBtnFullscreen.textContent = isClockFullscreen() ? '✕ Zamknij pełny ekran' : '⛶ Pełny ekran';
+      }
+
+      async function toggleClockFullscreen() {
+        if (isClockFullscreen()) {
+          elNotebookShell.classList.remove('is-pseudo-fullscreen');
+          if (document.fullscreenElement && document.exitFullscreen) {
+            try { await document.exitFullscreen(); } catch (_) {}
+          } else if (document.webkitFullscreenElement && document.webkitExitFullscreen) {
+            try { document.webkitExitFullscreen(); } catch (_) {}
+          }
+          syncFullscreenButtonLabel();
+          return;
+        }
+
+        try {
+          if (elNotebookShell.requestFullscreen) {
+            await elNotebookShell.requestFullscreen();
+          } else if (elNotebookShell.webkitRequestFullscreen) {
+            elNotebookShell.webkitRequestFullscreen();
+          } else {
+            elNotebookShell.classList.add('is-pseudo-fullscreen');
+          }
+        } catch (_) {
+          // Fallback pełnoekranowy wewnątrz okna (np. w osadzonej ramce iframe)
+          elNotebookShell.classList.add('is-pseudo-fullscreen');
+        }
+        syncFullscreenButtonLabel();
+      }
+
+      elBtnFullscreen.addEventListener('click', toggleClockFullscreen);
+      elBtnExitFullscreen.addEventListener('click', toggleClockFullscreen);
+      document.addEventListener('fullscreenchange', syncFullscreenButtonLabel);
+      document.addEventListener('webkitfullscreenchange', syncFullscreenButtonLabel);
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && elNotebookShell.classList.contains('is-pseudo-fullscreen')) {
+          elNotebookShell.classList.remove('is-pseudo-fullscreen');
+          syncFullscreenButtonLabel();
+        }
+      });
+
+      // Pływający dymek podpowiedzi dnia w pierścieniu kalendarzowym
+      const elDayTooltip = document.createElement('div');
+      elDayTooltip.className = 'day-hover-tooltip';
+      elDayTooltip.setAttribute('aria-hidden', 'true');
+
+      function positionDayTooltip(e) {
+        const rect = elNotebookShell.getBoundingClientRect();
+        let x = e.clientX - rect.left;
+        let y = e.clientY - rect.top;
+
+        // Zabezpieczenie przed wyjściem dymka poza górną/boczną krawędź kartki
+        x = Math.max(115, Math.min(rect.width - 115, x));
+        if (y < 105) {
+          elDayTooltip.style.transform = 'translate(-50%, 20%)';
+        } else {
+          elDayTooltip.style.transform = 'translate(-50%, -115%)';
+        }
+
+        elDayTooltip.style.left = `${x}px`;
+        elDayTooltip.style.top = `${y}px`;
+      }
+
+      function showDayTooltip(e, dateStr, weekdayName, weekdayStyle, seasonInfo, moonInfo, sunInfo) {
+        elDayTooltip.innerHTML = `
+          <div class="dht-date">${dateStr}</div>
+          <div class="dht-row">
+            <span class="dht-weekday-badge" style="background:${weekdayStyle.bg}; color:${weekdayStyle.text}; border:1px solid ${weekdayStyle.border};">${weekdayName}</span>
+            <span class="dht-season">${seasonInfo.icon} ${seasonInfo.name}</span>
+          </div>
+          <div class="dht-astro">
+            <div class="dht-astro-line"><span>${moonInfo.icon} ${moonInfo.name}</span><span>${moonInfo.illuminationPct}%</span></div>
+            <div class="dht-astro-line"><span>🌅 Wschód: ${sunInfo.sunriseStr}</span><span>🌇 Zachód: ${sunInfo.sunsetStr}</span></div>
+          </div>
+        `;
+        positionDayTooltip(e);
+        elDayTooltip.classList.add('is-visible');
+      }
+
+      function hideDayTooltip() {
+        elDayTooltip.classList.remove('is-visible');
+      }
+
+      // =========================================================
+      // RĘCZNE OBRACANIE WSKAZÓWEK I ZNACZNIKA DATY (SYNCHRONIZACJA)
+      // =========================================================
+
+      function getPointerClockAngle(clientX, clientY) {
+        if (!state.svgEl) return 0;
+        const rect = state.svgEl.getBoundingClientRect();
+        if (rect.width <= 0 || rect.height <= 0) return 0;
+        const svgX = ((clientX - rect.left) / rect.width) * SIZE;
+        const svgY = ((clientY - rect.top) / rect.height) * SIZE;
+        const mathDeg = (Math.atan2(svgY - CY, svgX - CX) * 180) / Math.PI;
+        return ((mathDeg + 90) % 360 + 360) % 360; // 0° u góry, 0..360 CW
+      }
+
+      function shortestAngleDelta(newDeg, oldDeg) {
+        let delta = newDeg - oldDeg;
+        if (delta > 180) delta -= 360;
+        if (delta < -180) delta += 360;
+        return delta;
+      }
+
+      function startDrag(e, targetType, targetEl) {
+        if (e.button !== undefined && e.button !== 0 && e.pointerType === 'mouse') return;
+        e.preventDefault();
+        e.stopPropagation();
+
+        pauseLiveMode();
+        state.dragTarget = targetType;
+        state.dragPointerId = e.pointerId;
+        state.lastDragAngleDeg = getPointerClockAngle(e.clientX, e.clientY);
+
+        if (targetEl && targetEl.setPointerCapture) {
+          try { targetEl.setPointerCapture(e.pointerId); } catch (_) {}
+        }
+        renderClockScene();
+      }
+
+      function handlePointerMove(e) {
+        if (!state.dragTarget) return;
+        if (state.dragPointerId !== null && e.pointerId !== state.dragPointerId) return;
+
+        const curDeg = getPointerClockAngle(e.clientX, e.clientY);
+        const deltaDeg = shortestAngleDelta(curDeg, state.lastDragAngleDeg);
+        state.lastDragAngleDeg = curDeg;
+
+        if (state.dragTarget === 'minute') {
+          // 360° obrotu wskazówki minutowej = 60 minut = 3 600 000 ms (przejście przez północ zmienia dzień!)
+          const deltaMs = (deltaDeg / 360) * 3600000;
+          state.currentDate = new Date(state.currentDate.getTime() + deltaMs);
+        } else if (state.dragTarget === 'hour') {
+          // 360° obrotu wskazówki godzinowej = 12 godzin = 43 200 000 ms (2 pełne obroty zmieniają dobę)
+          const deltaMs = (deltaDeg / 360) * 43200000;
+          state.currentDate = new Date(state.currentDate.getTime() + deltaMs);
+        } else if (state.dragTarget === 'second') {
+          // 360° obrotu wskazówki sekundowej = 60 sekund = 60 000 ms
+          const deltaMs = (deltaDeg / 360) * 60000;
+          state.currentDate = new Date(state.currentDate.getTime() + deltaMs);
+        } else if (state.dragTarget === 'date') {
+          // Kąt na pierścieniu roku bezpośrednio wyznacza dzień w roku (1..365/366)
+          const y = state.currentDate.getFullYear();
+          const totalDays = getDaysInYear(y);
+          const dayIdx = Math.floor((curDeg / 360) * totalDays) + 1;
+          state.currentDate = dateFromDayOfYear(y, dayIdx, state.currentDate);
+        }
+
+        updateAllUI();
+      }
+
+      function handlePointerUp(e) {
+        if (!state.dragTarget) return;
+        if (state.dragPointerId !== null && e.pointerId !== state.dragPointerId) return;
+        state.dragTarget = null;
+        state.dragPointerId = null;
+        renderClockScene();
+      }
+
+      window.addEventListener('pointermove', handlePointerMove);
+      window.addEventListener('pointerup', handlePointerUp);
+      window.addEventListener('pointercancel', handlePointerUp);
+
+      // =========================================================
+      // SYNCHRONIZACJA INTERFEJSU, FORMULARZY I PODSUMOWANIA
+      // =========================================================
+
+      function updateAllUI() {
+        const d = state.currentDate;
+        const year = d.getFullYear();
+        const month = d.getMonth();
+        const day = d.getDate();
+        const hours = d.getHours();
+        const minutes = d.getMinutes();
+        const seconds = d.getSeconds();
+        const weekday = WEEKDAYS_PL[d.getDay()];
+        const season = getSeasonInfo(d);
+        const leap = isLeapYear(year);
+
+        // Status trybu Live / Ręczny
+        if (state.isLive) {
+          elBtnLiveToggle.textContent = '⏸ Zatrzymaj czas';
+          elBtnLiveToggle.classList.remove('is-paused');
+          elLiveStatusPill.className = 'status-pill pill-live';
+          elLiveStatusPill.innerHTML = '<span class="live-dot"></span> Czas rzeczywisty';
+        } else {
+          elBtnLiveToggle.textContent = '▶ Wznów czas';
+          elBtnLiveToggle.classList.add('is-paused');
+          elLiveStatusPill.className = 'status-pill pill-manual';
+          elLiveStatusPill.textContent = '✋ Tryb ręczny';
+        }
+
+        elSeasonStatusPill.className = `status-pill ${season.pillClass}`;
+        elSeasonStatusPill.textContent = `${season.icon} ${season.name}`;
+        elLeapYearBadge.textContent = leap ? 'Rok przestępny (366 dni)' : 'Rok zwykły (365 dni)';
+        elDayPeriodLabel.textContent = getTimeOfDayPolish(hours);
+
+        // Synchronizacja pól formularza (gdy użytkownik ich aktualnie nie edytuje)
+        if (document.activeElement !== elInpHour) elInpHour.value = String(hours);
+        if (document.activeElement !== elInpMin) elInpMin.value = String(minutes);
+        if (document.activeElement !== elInpSec) elInpSec.value = String(seconds);
+
+        const maxDaysInCurMonth = getDaysInMonth(year, month);
+        elInpDay.max = String(maxDaysInCurMonth);
+        if (document.activeElement !== elInpDay) elInpDay.value = String(day);
+        if (document.activeElement !== elInpMonth) elInpMonth.value = String(month);
+        if (document.activeElement !== elInpYear) elInpYear.value = String(year);
+
+        // Podsumowanie dolne
+        let h12 = hours % 12;
+        if (h12 === 0) h12 = 12;
+        const ampm = hours >= 12 ? 'PM' : 'AM';
+        const str24 = `${pad2(hours)}:${pad2(minutes)}:${pad2(seconds)}`;
+        const str12 = `${pad2(h12)}:${pad2(minutes)}:${pad2(seconds)} ${ampm}`;
+
+        elSumTime.textContent = state.use24h ? str24 : str12;
+        elSumTimeSub.textContent = state.use24h
+          ? `W trybie 12h: ${str12} (${getTimeOfDayPolish(hours)})`
+          : `W trybie 24h: ${str24} (${getTimeOfDayPolish(hours)})`;
+
+        const dayOfYear = getDayOfYear(d);
+        const totalYearDays = getDaysInYear(year);
+        elSumDate.textContent = `${day} ${MONTHS_PL[month].genitive} ${year} r.`;
+        elSumDateSub.textContent = `${weekday} • ${dayOfYear}. dzień roku (z ${totalYearDays})`;
+
+        elSumSeason.textContent = `${season.icon} ${season.name}`;
+        elSumSeasonSub.textContent = `Trwa od ${season.range}`;
+
+        const moon = getMoonPhaseInfo(d);
+        elSumMoon.textContent = `${moon.icon} ${moon.name}`;
+        elSumMoonSub.textContent = `Oświetlenie: ${moon.illuminationPct}% • ${moon.dayInCycleStr}. dzień cyklu`;
+
+        const sun = getSunTimesInfo(d);
+        elSumSun.textContent = `🌅 ${sun.sunriseStr} • 🌇 ${sun.sunsetStr}`;
+        elSumSunSub.textContent = `Długość dnia (ok. 52° N): ${sun.dayLengthStr}`;
+
+        // Kąt między wskazówką godzinową a minutową
+        const minAngle = (minutes + seconds / 60) * 6;
+        const hourAngle = ((hours % 12) + minutes / 60 + seconds / 3600) * 30;
+        let diffAngle = Math.abs(hourAngle - minAngle);
+        if (diffAngle > 180) diffAngle = 360 - diffAngle;
+        const roundedAngle = Math.round(diffAngle * 10) / 10;
+        elSumAngle.textContent = `${String(roundedAngle).replace('.', ',')}°`;
+
+        // Renderowanie sceny SVG
+        renderClockScene();
+      }
+
+      // =========================================================
+      // STEROWANIE CZASEM RZECZYWISTYM I ZMIANAMI RĘCZNYMI
+      // =========================================================
+
+      function startLiveMode() {
+        state.isLive = true;
+        state.currentDate = new Date();
+        if (state.liveTimer) clearInterval(state.liveTimer);
+        state.liveTimer = setInterval(() => {
+          if (state.isLive && !state.dragTarget) {
+            state.currentDate = new Date();
+            updateAllUI();
+          }
+        }, 250);
+        updateAllUI();
+      }
+
+      function pauseLiveMode() {
+        if (!state.isLive) return;
+        state.isLive = false;
+        if (state.liveTimer) {
+          clearInterval(state.liveTimer);
+          state.liveTimer = null;
+        }
+        updateAllUI();
+      }
+
+      function applyTimeFromInputs() {
+        pauseLiveMode();
+        const h = Math.max(0, Math.min(23, parseInt(elInpHour.value, 10) || 0));
+        const m = Math.max(0, Math.min(59, parseInt(elInpMin.value, 10) || 0));
+        const s = Math.max(0, Math.min(59, parseInt(elInpSec.value, 10) || 0));
+        const d = state.currentDate;
+        state.currentDate = new Date(d.getFullYear(), d.getMonth(), d.getDate(), h, m, s, 0);
+        updateAllUI();
+      }
+
+      function applyDateFromInputs() {
+        pauseLiveMode();
+        const y = Math.max(1900, Math.min(2200, parseInt(elInpYear.value, 10) || 2026));
+        const m = Math.max(0, Math.min(11, parseInt(elInpMonth.value, 10) || 0));
+        const maxD = getDaysInMonth(y, m);
+        const day = Math.max(1, Math.min(maxD, parseInt(elInpDay.value, 10) || 1));
+        const d = state.currentDate;
+        state.currentDate = new Date(y, m, day, d.getHours(), d.getMinutes(), d.getSeconds(), 0);
+        updateAllUI();
+      }
+
+      // =========================================================
+      // ZDARZENIA (EVENT LISTENERS)
+      // =========================================================
+
+      elBtnLiveToggle.addEventListener('click', () => {
+        if (state.isLive) {
+          pauseLiveMode();
+        } else {
+          // Wznawiamy odliczanie od aktualnie ustawionej daty i godziny co 1 s
+          state.isLive = true;
+          if (state.liveTimer) clearInterval(state.liveTimer);
+          state.liveTimer = setInterval(() => {
+            if (state.isLive && !state.dragTarget) {
+              state.currentDate = new Date(state.currentDate.getTime() + 1000);
+              updateAllUI();
+            }
+          }, 1000);
+          updateAllUI();
+        }
+      });
+
+      elBtnSyncNow.addEventListener('click', () => {
+        startLiveMode();
+      });
+
+      // Przełącznik cyfr arabskich / rzymskich
+      elNumArabic.addEventListener('click', () => {
+        state.numeralStyle = 'arabic';
+        elNumArabic.classList.add('is-active');
+        elNumRoman.classList.remove('is-active');
+        renderClockScene();
+      });
+
+      elNumRoman.addEventListener('click', () => {
+        state.numeralStyle = 'roman';
+        elNumRoman.classList.add('is-active');
+        elNumArabic.classList.remove('is-active');
+        renderClockScene();
+      });
+
+      // Przełącznik 24h / 12h
+      elFmt24.addEventListener('click', () => {
+        state.use24h = true;
+        elFmt24.classList.add('is-active');
+        elFmt12.classList.remove('is-active');
+        updateAllUI();
+      });
+
+      elFmt12.addEventListener('click', () => {
+        state.use24h = false;
+        elFmt12.classList.add('is-active');
+        elFmt24.classList.remove('is-active');
+        updateAllUI();
+      });
+
+      // Pola godziny
+      [elInpHour, elInpMin, elInpSec].forEach(inp => {
+        inp.addEventListener('change', applyTimeFromInputs);
+      });
+
+      document.querySelectorAll('[data-delta-min]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          pauseLiveMode();
+          const mins = Number(btn.getAttribute('data-delta-min'));
+          state.currentDate = new Date(state.currentDate.getTime() + mins * 60000);
+          updateAllUI();
+        });
+      });
+
+      // Pola daty
+      [elInpDay, elInpMonth, elInpYear].forEach(inp => {
+        inp.addEventListener('change', applyDateFromInputs);
+      });
+
+      document.querySelectorAll('[data-delta-day]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          pauseLiveMode();
+          const days = Number(btn.getAttribute('data-delta-day'));
+          const d = state.currentDate;
+          state.currentDate = new Date(d.getFullYear(), d.getMonth(), d.getDate() + days, d.getHours(), d.getMinutes(), d.getSeconds(), 0);
+          updateAllUI();
+        });
+      });
+
+      // Skróty pór roku
+      document.querySelectorAll('.btn-season').forEach(btn => {
+        btn.addEventListener('click', () => {
+          pauseLiveMode();
+          const m = Number(btn.getAttribute('data-season-m'));
+          const day = Number(btn.getAttribute('data-season-d'));
+          const d = state.currentDate;
+          state.currentDate = new Date(d.getFullYear(), m, day, d.getHours(), d.getMinutes(), d.getSeconds(), 0);
+          updateAllUI();
+        });
+      });
+
+      // Przełączniki widoku
+      elOptSeconds.addEventListener('change', () => {
+        state.showSeconds = elOptSeconds.checked;
+        renderClockScene();
+      });
+
+      elOptDigital.addEventListener('change', () => {
+        state.showDigital = elOptDigital.checked;
+        renderClockScene();
+      });
+
+      function setMonthZoomScale(newScale) {
+        const clamped = Math.max(1, Math.min(3, Number(newScale)));
+        state.monthZoomScale = clamped;
+        elZoomSlider.value = String(clamped);
+        elZoomValuePill.textContent = clamped <= 1.01
+          ? 'Wył. (1,0×)'
+          : `${clamped.toFixed(2).replace(/\.00$/, ',0').replace('.', ',')}×`;
+
+        document.querySelectorAll('.btn-zoom-preset').forEach((btn) => {
+          btn.classList.toggle('is-active', Math.abs(Number(btn.getAttribute('data-zoom')) - clamped) < 0.01);
+        });
+        renderClockScene();
+      }
+
+      elZoomSlider.addEventListener('input', () => {
+        setMonthZoomScale(elZoomSlider.value);
+      });
+
+      document.querySelectorAll('.btn-zoom-preset').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          setMonthZoomScale(btn.getAttribute('data-zoom'));
+        });
+      });
+
+      // Start w czasie rzeczywistym z dzisiejszą datą
+      window.addEventListener('load', () => {
+        startLiveMode();
+      });
+    })();
+  </script>
+</body>
+</html>
