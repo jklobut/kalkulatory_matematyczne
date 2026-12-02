@@ -1,0 +1,2794 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dodawanie i Odejmowanie liczb całkowitych</title>
+  <style>
+    /* =========================================================
+       ZMIENNE KOLORYSTYCZNE I TYPOGRAFIA (100% OFFLINE)
+       ========================================================= */
+    :root {
+      --bg-page: #f4f6fb;
+      --bg-card: #ffffff;
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --border-soft: #e2e8f0;
+
+      /* Kolory dydaktyczne */
+      --blue: #2563eb;
+      --blue-hover: #1d4ed8;
+      --blue-bg: #eff6ff;
+      --blue-border: #bfdbfe;
+      --blue-dark: #1e3a8a;
+
+      --green: #16a34a;
+      --green-bg: #dcfce7;
+      --green-border: #86efac;
+      --green-dark: #14532d;
+
+      --red: #dc2626;
+      --red-bg: #fef2f2;
+      --red-border: #fca5a5;
+      --red-dark: #991b1b;
+
+      --amber: #d97706;
+      --amber-bg: #fef3c7;
+      --amber-border: #fcd34d;
+      --amber-dark: #92400e;
+
+      --purple: #7c3aed;
+      --purple-bg: #f3e8ff;
+      --purple-border: #d8b4fe;
+      --purple-dark: #4c1d95;
+
+      --teal: #0d9488;
+      --teal-bg: #ccfbf1;
+      --teal-border: #5eead4;
+      --teal-dark: #115e59;
+
+      /* Kartka w kratkę z zeszytu */
+      --paper-bg: #fffef9;
+      --paper-grid: #d4e4f4;
+      --paper-margin: #fca5a5;
+      --grid-step: 26px;
+
+      --radius-lg: 16px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+      --shadow-sm: 0 2px 6px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.08);
+      --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, "Cascadia Mono", "Segoe UI Mono", Consolas, "Courier New", monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      line-height: 1.5;
+      min-height: 100vh;
+      padding: 20px 16px 48px;
+    }
+
+    /* =========================================================
+       UKŁAD GŁÓWNY, NAWIGACJA I NAGŁÓWEK
+       ========================================================= */
+    .app-wrapper {
+      max-width: 1240px;
+      margin: 0 auto;
+    }
+
+    .top-nav-bar {
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+      margin-bottom: 12px;
+    }
+
+    .btn-back-menu {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 8px 15px;
+      border-radius: 10px;
+      background: #ffffff;
+      color: #1e293b;
+      border: 1.5px solid #cbd5e1;
+      text-decoration: none;
+      font-size: 0.88rem;
+      font-weight: 700;
+      box-shadow: var(--shadow-sm);
+      transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.15s ease;
+    }
+
+    .btn-back-menu:hover,
+    .btn-back-menu:focus-visible {
+      background: var(--blue-bg);
+      border-color: var(--blue);
+      color: var(--blue);
+      transform: translateY(-1px);
+      outline: none;
+    }
+
+    .app-header {
+      text-align: center;
+      margin-bottom: 24px;
+    }
+
+    .app-title-row {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      margin-bottom: 6px;
+    }
+
+    .app-logo {
+      width: 48px;
+      height: 48px;
+      background: linear-gradient(135deg, #2563eb, #dc2626);
+      border-radius: 13px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: #ffffff;
+      font-family: var(--font-mono);
+      font-size: 1.25rem;
+      font-weight: 900;
+      letter-spacing: -0.04em;
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25);
+      flex-shrink: 0;
+    }
+
+    .app-header h1 {
+      font-size: clamp(1.35rem, 3vw, 1.95rem);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--text-main);
+    }
+
+    .app-subtitle {
+      color: var(--text-muted);
+      font-size: 0.96rem;
+      max-width: 780px;
+      margin: 0 auto;
+    }
+
+    .main-grid {
+      display: grid;
+      grid-template-columns: 390px 1fr;
+      gap: 22px;
+      align-items: start;
+      margin-bottom: 22px;
+    }
+
+    @media (max-width: 980px) {
+      .main-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* =========================================================
+       KARTY (PANELE)
+       ========================================================= */
+    .card {
+      background: var(--bg-card);
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--border-soft);
+      box-shadow: var(--shadow-md);
+      padding: 20px;
+    }
+
+    .card-title {
+      font-size: 1.04rem;
+      font-weight: 700;
+      margin-bottom: 14px;
+      color: var(--text-main);
+    }
+
+    /* =========================================================
+       LEWY PANEL: POLE WYRAŻENIA, KLAWIATURA ZNAKÓW I PRZYKŁADY
+       ========================================================= */
+    .expr-label-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-size: 0.86rem;
+      font-weight: 700;
+      color: var(--text-main);
+      margin-bottom: 6px;
+    }
+
+    .expr-sub {
+      font-size: 0.74rem;
+      font-weight: 500;
+      color: var(--text-muted);
+    }
+
+    .expr-textarea {
+      width: 100%;
+      min-height: 82px;
+      padding: 12px 14px;
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 1.18rem;
+      font-weight: 800;
+      color: var(--text-main);
+      background: #f8fafc;
+      border: 2px solid var(--border-soft);
+      border-radius: var(--radius-md);
+      resize: vertical;
+      line-height: 1.45;
+      transition: border-color 0.15s, background-color 0.15s;
+      margin-bottom: 10px;
+    }
+
+    .expr-textarea:focus {
+      outline: none;
+      border-color: var(--blue);
+      background: #ffffff;
+    }
+
+    .expr-textarea.is-invalid {
+      border-color: var(--red);
+      background: var(--red-bg);
+    }
+
+    /* Pasek szybkiego wstawiania znaków (nawiasy, plus, minus) */
+    .symbol-pad {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    .btn-sym {
+      flex: 1;
+      min-width: 42px;
+      padding: 7px 6px;
+      border-radius: var(--radius-sm);
+      border: 1.5px solid #cbd5e1;
+      background: #f8fafc;
+      color: var(--text-main);
+      font-family: var(--font-mono);
+      font-size: 0.98rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.12s ease;
+      text-align: center;
+    }
+
+    .btn-sym:hover {
+      background: var(--blue-bg);
+      border-color: var(--blue);
+      color: var(--blue);
+    }
+
+    .btn-sym.sym-clear {
+      font-family: var(--font-sans);
+      font-size: 0.82rem;
+      color: var(--red-dark);
+      border-color: #fecaca;
+      background: #fef2f2;
+    }
+
+    .btn-sym.sym-clear:hover {
+      background: #fee2e2;
+      border-color: var(--red);
+    }
+
+    .action-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 11px 14px;
+      border-radius: var(--radius-md);
+      font-size: 0.93rem;
+      font-weight: 700;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: all 0.15s ease;
+      font-family: var(--font-sans);
+    }
+
+    .btn-primary {
+      background: var(--blue);
+      color: #ffffff;
+      flex: 1;
+      box-shadow: 0 3px 8px rgba(37, 99, 235, 0.24);
+    }
+
+    .btn-primary:hover {
+      background: var(--blue-hover);
+    }
+
+    .btn-secondary {
+      background: #f8fafc;
+      color: var(--text-main);
+      border-color: #cbd5e1;
+    }
+
+    .btn-secondary:hover {
+      background: #f1f5f9;
+      border-color: #94a3b8;
+    }
+
+    .error-box {
+      display: none;
+      background: var(--red-bg);
+      border: 1.5px solid var(--red-border);
+      border-left: 5px solid var(--red);
+      color: var(--red-dark);
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      font-size: 0.86rem;
+      margin-bottom: 14px;
+      line-height: 1.48;
+    }
+
+    .error-box.visible {
+      display: block;
+    }
+
+    .presets-label {
+      font-size: 0.77rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-bottom: 8px;
+    }
+
+    .presets-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .btn-preset {
+      background: var(--blue-bg);
+      color: var(--blue);
+      border: 1px solid var(--blue-border);
+      border-radius: 12px;
+      padding: 8px 9px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: 2px;
+      font-family: var(--font-sans);
+    }
+
+    .btn-preset strong {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 0.8rem;
+      color: var(--blue-dark);
+    }
+
+    .btn-preset span {
+      font-size: 0.68rem;
+      color: #3b82f6;
+      line-height: 1.15;
+    }
+
+    .btn-preset:hover {
+      background: #dbeafe;
+      transform: translateY(-1px);
+    }
+
+    /* Wybór strategii rozwiązywania nawiasów */
+    .method-box {
+      background: #f8fafc;
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-md);
+      padding: 11px 12px;
+      margin-bottom: 14px;
+    }
+
+    .method-box-title {
+      font-size: 0.76rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+    }
+
+    .method-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
+    .method-tab {
+      padding: 7px 8px;
+      border-radius: var(--radius-sm);
+      border: 1.5px solid #cbd5e1;
+      background: #ffffff;
+      color: var(--text-muted);
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      font-family: var(--font-sans);
+      line-height: 1.25;
+      text-align: center;
+    }
+
+    .method-tab:hover {
+      border-color: #94a3b8;
+      color: var(--text-main);
+    }
+
+    .method-tab.is-active {
+      background: var(--blue);
+      color: #ffffff;
+      border-color: var(--blue);
+      box-shadow: 0 2px 6px rgba(37, 99, 235, 0.22);
+    }
+
+    .options-box {
+      border-top: 1px solid var(--border-soft);
+      padding-top: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .toggle-label {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      font-size: 0.87rem;
+      color: var(--text-main);
+      cursor: pointer;
+      user-select: none;
+      line-height: 1.35;
+    }
+
+    .toggle-label input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      margin-top: 1px;
+      accent-color: var(--blue);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    /* =========================================================
+       PRAWY PANEL: KARTKA W KRATKĘ, OŚ LICZBOWA I STEROWANIE
+       ========================================================= */
+    .viz-top-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .badges-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .stage-badge {
+      display: inline-flex;
+      align-items: center;
+      font-weight: 800;
+      font-size: 0.77rem;
+      padding: 4px 11px;
+      border-radius: 999px;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      border: 1px solid transparent;
+    }
+
+    .stage-start { background: var(--blue-bg); color: var(--blue-dark); border-color: var(--blue-border); }
+    .stage-parens { background: var(--purple-bg); color: var(--purple-dark); border-color: var(--purple-border); }
+    .stage-signs { background: var(--amber-bg); color: var(--amber-dark); border-color: var(--amber-border); }
+    .stage-calc { background: var(--teal-bg); color: var(--teal-dark); border-color: var(--teal-border); }
+    .stage-done { background: var(--green-bg); color: var(--green-dark); border-color: var(--green-border); }
+
+    .step-counter {
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      background: #f8fafc;
+      border: 1px solid var(--border-soft);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 7px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 14px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #2563eb, #7c3aed, #16a34a);
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+
+    /* Kartka w kratkę z zeszytu */
+    .notebook-shell {
+      position: relative;
+      background-color: var(--paper-bg);
+      background-image:
+        linear-gradient(to right, var(--paper-grid) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--paper-grid) 1px, transparent 1px);
+      background-size: var(--grid-step) var(--grid-step);
+      border: 1px solid #cbd5e1;
+      border-radius: var(--radius-md);
+      box-shadow: inset 0 1px 4px rgba(15, 23, 42, 0.05), var(--shadow-sm);
+      overflow-x: auto;
+      padding: 22px 22px 26px 46px;
+      margin-bottom: 16px;
+      min-height: 295px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .notebook-shell::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 28px;
+      width: 2px;
+      background-color: var(--paper-margin);
+      opacity: 0.72;
+      pointer-events: none;
+    }
+
+    /* Kumulatywne wiersze przekształceń w zeszycie */
+    .notebook-lines {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      width: 100%;
+    }
+
+    .eq-line {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 14px;
+      border-radius: var(--radius-md);
+      background: rgba(255, 255, 255, 0.84);
+      border: 1.5px solid rgba(203, 213, 225, 0.78);
+      transition: all 0.22s ease;
+    }
+
+    .eq-line.is-active {
+      background: rgba(255, 255, 255, 0.99);
+      border-color: var(--blue);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14), var(--shadow-sm);
+      animation: slideInRow 0.28s ease;
+    }
+
+    .eq-line.is-active.line-parens {
+      border-color: var(--purple);
+      background: #fdfaff;
+      box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.14), var(--shadow-sm);
+    }
+
+    .eq-line.is-active.line-signs {
+      border-color: var(--amber);
+      background: #fffbeb;
+      box-shadow: 0 0 0 3px rgba(217, 119, 6, 0.14), var(--shadow-sm);
+    }
+
+    .eq-line.is-active.line-done {
+      border-color: var(--green);
+      background: #f0fdf4;
+      box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.16), var(--shadow-sm);
+    }
+
+    .eq-line-tag {
+      font-size: 0.71rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+      background: #f1f5f9;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 3px 8px;
+      min-width: 132px;
+      text-align: center;
+      flex-shrink: 0;
+    }
+
+    .eq-line.is-active .eq-line-tag {
+      background: var(--blue-bg);
+      color: var(--blue-dark);
+      border-color: var(--blue-border);
+    }
+
+    .eq-line.is-active.line-parens .eq-line-tag {
+      background: var(--purple-bg);
+      color: var(--purple-dark);
+      border-color: var(--purple-border);
+    }
+
+    .eq-line.is-active.line-signs .eq-line-tag {
+      background: var(--amber-bg);
+      color: var(--amber-dark);
+      border-color: var(--amber-border);
+    }
+
+    .eq-line.is-active.line-done .eq-line-tag {
+      background: var(--green-bg);
+      color: var(--green-dark);
+      border-color: var(--green-border);
+    }
+
+    .eq-math {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 4px;
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 1.18rem;
+      font-weight: 800;
+      color: var(--text-main);
+      word-break: break-word;
+    }
+
+    /* Kolorowanie liczb dodatnich, ujemnych, nawiasów i podświetlonego fragmentu */
+    .tok-pos { color: #1d4ed8; }
+    .tok-neg { color: #dc2626; }
+    .tok-zero { color: #475569; }
+    .tok-op { color: #334155; padding: 0 3px; }
+    .tok-paren { color: #64748b; font-weight: 900; }
+
+    .hl-focus {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 7px;
+      border-radius: 8px;
+      background: #fef08a;
+      border: 1.5px solid #eab308;
+      box-shadow: 0 2px 6px rgba(234, 179, 8, 0.25);
+    }
+
+    .hl-focus.hl-parens {
+      background: var(--purple-bg);
+      border-color: var(--purple);
+      box-shadow: 0 2px 6px rgba(124, 58, 237, 0.2);
+    }
+
+    .hl-focus.hl-signs {
+      background: var(--amber-bg);
+      border-color: var(--amber);
+      box-shadow: 0 2px 6px rgba(217, 119, 6, 0.2);
+    }
+
+    .hl-result-new {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 8px;
+      background: var(--green-bg);
+      border: 1.5px solid var(--green);
+      animation: popIn 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .final-result-box {
+      display: inline-flex;
+      align-items: center;
+      padding: 5px 14px;
+      border-radius: 10px;
+      background: var(--green-bg);
+      border: 2px solid var(--green);
+      font-size: 1.3rem;
+    }
+
+    @keyframes slideInRow {
+      0% { transform: translateY(6px); opacity: 0; }
+      100% { transform: translateY(0); opacity: 1; }
+    }
+
+    @keyframes popIn {
+      0% { transform: scale(0.65); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    /* =========================================================
+       OŚ LICZBOWA SVG (WIZUALIZACJA RUCHU NA OSI)
+       ========================================================= */
+    .axis-panel {
+      background: rgba(255, 255, 255, 0.94);
+      border: 1.5px solid #cbd5e1;
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .axis-panel-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+    }
+
+    .axis-svg-wrap {
+      width: 100%;
+      overflow-x: auto;
+      display: flex;
+      justify-content: center;
+    }
+
+    .axis-note {
+      font-size: 0.83rem;
+      color: var(--text-muted);
+      background: #f8fafc;
+      border: 1px dashed #cbd5e1;
+      border-radius: var(--radius-sm);
+      padding: 9px 12px;
+      text-align: center;
+    }
+
+    /* =========================================================
+       KARTA WYJAŚNIENIA DYDAKTYCZNEGO
+       ========================================================= */
+    .explanation-card {
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-left: 5px solid var(--blue);
+      border-radius: var(--radius-md);
+      padding: 15px 18px;
+      margin-bottom: 16px;
+      min-height: 104px;
+      transition: border-left-color 0.2s ease, background-color 0.2s ease;
+    }
+
+    .explanation-card.theme-parens {
+      background: #faf5ff;
+      border-color: #e9d5ff;
+      border-left-color: var(--purple);
+    }
+
+    .explanation-card.theme-signs {
+      background: #fffbeb;
+      border-color: #fde68a;
+      border-left-color: var(--amber);
+    }
+
+    .explanation-card.theme-calc {
+      background: #f0fdfa;
+      border-color: #99f6e4;
+      border-left-color: var(--teal);
+    }
+
+    .explanation-card.theme-done {
+      background: #f0fdf4;
+      border-color: #bbf7d0;
+      border-left-color: var(--green);
+    }
+
+    .explanation-title {
+      font-size: 0.85rem;
+      font-weight: 800;
+      color: var(--blue);
+      margin-bottom: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .explanation-card.theme-parens .explanation-title { color: var(--purple-dark); }
+    .explanation-card.theme-signs .explanation-title { color: var(--amber-dark); }
+    .explanation-card.theme-calc .explanation-title { color: var(--teal-dark); }
+    .explanation-card.theme-done .explanation-title { color: var(--green-dark); }
+
+    .explanation-body {
+      font-size: 0.98rem;
+      color: var(--text-main);
+      line-height: 1.6;
+    }
+
+    .chip {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 6px;
+      font-size: 0.95em;
+    }
+
+    .chip-blue { background: var(--blue-bg); color: var(--blue-dark); }
+    .chip-red { background: var(--red-bg); color: var(--red-dark); }
+    .chip-green { background: var(--green-bg); color: var(--green-dark); }
+    .chip-purple { background: var(--purple-bg); color: var(--purple-dark); }
+    .chip-amber { background: var(--amber-bg); color: var(--amber-dark); }
+    .chip-teal { background: var(--teal-bg); color: var(--teal-dark); }
+
+    /* =========================================================
+       STEROWANIE KROKAMI I SUWAK TEMPA
+       ========================================================= */
+    .controls-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: center;
+      margin-bottom: 14px;
+    }
+
+    .btn-ctrl {
+      padding: 10px 13px;
+      border-radius: var(--radius-md);
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: var(--text-main);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+      font-family: var(--font-sans);
+    }
+
+    .btn-ctrl:hover:not(:disabled) {
+      background: #f1f5f9;
+      border-color: #94a3b8;
+      transform: translateY(-1px);
+    }
+
+    .btn-ctrl:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .btn-ctrl-primary {
+      background: var(--blue);
+      color: #ffffff;
+      border-color: var(--blue);
+    }
+
+    .btn-ctrl-primary:hover:not(:disabled) {
+      background: var(--blue-hover);
+      border-color: var(--blue-hover);
+    }
+
+    .btn-ctrl-play {
+      background: #0f766e;
+      color: #ffffff;
+      border-color: #0f766e;
+      min-width: 120px;
+    }
+
+    .btn-ctrl-play:hover:not(:disabled) {
+      background: #115e59;
+      border-color: #115e59;
+    }
+
+    .btn-ctrl-play.is-playing {
+      background: var(--amber);
+      border-color: var(--amber);
+    }
+
+    .btn-ctrl-play.is-playing:hover:not(:disabled) {
+      background: #b45309;
+      border-color: #b45309;
+    }
+
+    .speed-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 14px;
+      background: #f8fafc;
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-sm);
+    }
+
+    .speed-slider-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .speed-slider {
+      width: 130px;
+      accent-color: var(--blue);
+      cursor: pointer;
+    }
+
+    .speed-label-pill {
+      min-width: 68px;
+      text-align: center;
+      background: #e2e8f0;
+      color: var(--text-main);
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 700;
+    }
+
+    .shortcuts-hint {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .kbd {
+      display: inline-block;
+      padding: 1px 5px;
+      border: 1px solid #cbd5e1;
+      border-radius: 4px;
+      background: #ffffff;
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: #334155;
+    }
+
+    /* =========================================================
+       DOLNA SEKCJA: PODSUMOWANIE I ŚCIĄGAWKA
+       ========================================================= */
+    .bottom-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .summary-card {
+      border-top: 4px solid var(--green);
+    }
+
+    .final-eq-banner {
+      background: #f0fdf4;
+      border: 2px solid var(--green-border);
+      border-radius: var(--radius-md);
+      padding: 14px 18px;
+      margin-bottom: 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 1.15rem;
+      font-weight: 800;
+      color: var(--text-main);
+      word-break: break-word;
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(215px, 1fr));
+      gap: 14px;
+    }
+
+    .summary-tile {
+      background: #f8fafc;
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+    }
+
+    .summary-tile-label {
+      font-size: 0.74rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    .summary-tile-value {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 1.08rem;
+      font-weight: 800;
+      color: var(--text-main);
+      line-height: 1.45;
+    }
+
+    .summary-tile-sub {
+      font-family: var(--font-sans);
+      font-size: 0.79rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    /* Ściągawka (<details>) */
+    .edu-details {
+      background: #f8fafc;
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+    }
+
+    .edu-details summary {
+      padding: 13px 16px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--text-main);
+      cursor: pointer;
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      user-select: none;
+      transition: background-color 0.15s;
+    }
+
+    .edu-details summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .edu-details summary:hover {
+      background: #f1f5f9;
+    }
+
+    .edu-details summary::after {
+      content: "▾";
+      font-size: 1.1rem;
+      color: var(--text-muted);
+      transition: transform 0.2s ease;
+    }
+
+    .edu-details[open] summary::after {
+      transform: rotate(180deg);
+    }
+
+    .edu-details-body {
+      padding: 16px 18px 20px;
+      border-top: 1px solid var(--border-soft);
+      background: #ffffff;
+    }
+
+    .cheat-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 16px;
+    }
+
+    .cheat-box {
+      background: #f8fafc;
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-sm);
+      padding: 13px 15px;
+      font-size: 0.88rem;
+      line-height: 1.55;
+    }
+
+    .cheat-box h3 {
+      font-size: 0.86rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      color: var(--blue);
+      margin-bottom: 8px;
+    }
+
+    .cheat-box ul {
+      padding-left: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .sign-rules-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin-top: 6px;
+      font-family: var(--font-mono);
+      font-weight: 800;
+      font-size: 0.86rem;
+    }
+
+    .sign-rule-pill {
+      padding: 5px 8px;
+      border-radius: 6px;
+      text-align: center;
+      border: 1px solid var(--border-soft);
+      background: #ffffff;
+    }
+
+    /* =========================================================
+       RESPONSYWNOŚĆ (TELEFON / TABLET)
+       ========================================================= */
+    @media (max-width: 600px) {
+      body {
+        padding: 14px 10px 34px;
+      }
+
+      .card {
+        padding: 15px;
+      }
+
+      .notebook-shell {
+        padding: 18px 12px 20px 32px;
+        min-height: 240px;
+      }
+
+      .notebook-shell::before {
+        left: 18px;
+      }
+
+      .eq-line {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 8px;
+      }
+
+      .eq-math {
+        font-size: 1.05rem;
+      }
+
+      .controls-bar {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      #btn-end {
+        grid-column: span 2;
+      }
+
+      .shortcuts-hint {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-wrapper">
+    <!-- NAWIGACJA POWROTU DO MENU -->
+    <nav class="top-nav-bar" aria-label="Nawigacja główna">
+      <a href="index.html" target="_top" class="btn-back-menu" title="Wróć do menu głównego">← Menu</a>
+    </nav>
+
+    <!-- NAGŁÓWEK -->
+    <header class="app-header">
+      <div class="app-title-row">
+        <div class="app-logo" aria-hidden="true">+/−</div>
+        <h1>Dodawanie i Odejmowanie liczb całkowitych</h1>
+      </div>
+      <p class="app-subtitle">Wpisz dowolnie długie wyrażenie z liczbami dodatnimi, ujemnymi i zagnieżdżonymi nawiasami — prześledź krok po kroku jego upraszczanie i obliczanie na kartce w kratkę.</p>
+    </header>
+
+    <main class="main-grid">
+      <!-- LEWY PANEL: POLE WYRAŻENIA, KLAWIATURA ZNAKÓW I PRZYKŁADY -->
+      <section class="card" aria-label="Wprowadzanie wyrażenia">
+        <h2 class="card-title">1. Wpisz wyrażenie do obliczenia</h2>
+
+        <div class="expr-label-row">
+          <label for="expr-input">Wyrażenie matematyczne</label>
+          <span class="expr-sub">dowolna długość i nawiasy</span>
+        </div>
+        <textarea id="expr-input" class="expr-textarea" rows="3" spellcheck="false" autocomplete="off" placeholder="np. -8 + (-5) - (-12) + (4 - 9)">-8 + (-5) - (-12) + (4 - 9)</textarea>
+
+        <!-- PASEK SZYBKICH PRZYCISKÓW -->
+        <div class="symbol-pad" role="group" aria-label="Szybkie wstawianie znaków">
+          <button type="button" class="btn-sym" data-insert="(" title="Wstaw nawias otwierający">(</button>
+          <button type="button" class="btn-sym" data-insert=")" title="Wstaw nawias zamykający">)</button>
+          <button type="button" class="btn-sym" data-insert="[" title="Wstaw nawias kwadratowy otwierający">[</button>
+          <button type="button" class="btn-sym" data-insert="]" title="Wstaw nawias kwadratowy zamykający">]</button>
+          <button type="button" class="btn-sym" data-insert=" + " title="Wstaw znak dodawania">+</button>
+          <button type="button" class="btn-sym" data-insert=" - " title="Wstaw znak odejmowania">−</button>
+          <button type="button" id="btn-clear" class="btn-sym sym-clear" title="Wyczyść pole">Wyczyść</button>
+        </div>
+
+        <div class="action-row">
+          <button type="button" id="btn-calc" class="btn btn-primary">Oblicz krok po kroku</button>
+          <button type="button" id="btn-random" class="btn btn-secondary" title="Wylosuj ciekawy przykład">🎲 Losuj</button>
+        </div>
+
+        <div id="error-box" class="error-box" role="alert"></div>
+
+        <!-- 6 GOTOWYCH PRZYKŁADÓW EDUKACYJNYCH -->
+        <div class="presets-label">Gotowe przykłady edukacyjne:</div>
+        <div class="presets-grid">
+          <button type="button" class="btn-preset" data-expr="-7 + 12 - 9 + 4">
+            <strong>-7 + 12 - 9 + 4</strong>
+            <span>bez nawiasów</span>
+          </button>
+          <button type="button" class="btn-preset" data-expr="15 + (-8) - (-6) + (-10)">
+            <strong>15 + (-8) - (-6) + (-10)</strong>
+            <span>znaki obok siebie</span>
+          </button>
+          <button type="button" class="btn-preset" data-expr="-8 + (-5) - (-12) + (4 - 9)">
+            <strong>-8 + (-5) - (-12) + (4 - 9)</strong>
+            <span>działania w nawiasach</span>
+          </button>
+          <button type="button" class="btn-preset" data-expr="20 - [12 - (5 - 8)] + (-4)">
+            <strong>20 - [12 - (5 - 8)] + (-4)</strong>
+            <span>nawiasy zagnieżdżone</span>
+          </button>
+          <button type="button" class="btn-preset" data-expr="-(6 - 11) + (-3 - 7) - (-15 + 9)">
+            <strong>-(6 - 11) + (-3 - 7) - (-15 + 9)</strong>
+            <span>minus przed nawiasem</span>
+          </button>
+          <button type="button" class="btn-preset" data-expr="-14 + 25 - (-18) + (-30) - (7 - 19) + 8">
+            <strong>-14 + 25 - (-18) + ...</strong>
+            <span>długi przykład (6 liczb)</span>
+          </button>
+        </div>
+
+        <!-- STRATEGIA ROZWIĄZYWANIA -->
+        <div class="method-box">
+          <div class="method-box-title">Sposób obliczania nawiasów</div>
+          <div class="method-tabs" role="tablist" aria-label="Sposób obliczania nawiasów">
+            <button type="button" id="strat-inside" class="method-tab is-active" role="tab" aria-selected="true">Najpierw oblicz w nawiasach</button>
+            <button type="button" id="strat-open" class="method-tab" role="tab" aria-selected="false">Opuszczanie nawiasów</button>
+          </div>
+        </div>
+
+        <!-- OPCJE WIDOKU -->
+        <div class="options-box">
+          <label class="toggle-label">
+            <input type="checkbox" id="opt-axis" checked>
+            <span>Pokaż wizualizację na osi liczbowej (SVG)</span>
+          </label>
+          <label class="toggle-label">
+            <input type="checkbox" id="opt-colors" checked>
+            <span>Wyróżniaj kolorami liczby dodatnie i ujemne</span>
+          </label>
+        </div>
+      </section>
+
+      <!-- PRAWY PANEL: KARTKA W KRATKĘ, OŚ LICZBOWA I STEROWANIE -->
+      <section class="card" aria-label="Obliczenia krok po kroku">
+        <div class="viz-top-row">
+          <h2 class="card-title" style="margin-bottom: 0;">2. Obliczenia w zeszycie</h2>
+          <div class="badges-group">
+            <span id="stage-badge" class="stage-badge stage-start">Start</span>
+            <span id="step-counter" class="step-counter">Krok 0 z 0</span>
+          </div>
+        </div>
+
+        <!-- PASEK POSTĘPU -->
+        <div class="progress-track" aria-hidden="true">
+          <div id="progress-fill" class="progress-fill"></div>
+        </div>
+
+        <!-- KARTKA W KRATKĘ -->
+        <div class="notebook-shell">
+          <div id="notebook-lines" class="notebook-lines" aria-live="polite"></div>
+          <div id="axis-container"></div>
+        </div>
+
+        <!-- KARTA WYJAŚNIENIA DYDAKTYCZNEGO -->
+        <div id="explanation-card" class="explanation-card">
+          <div id="explanation-title" class="explanation-title">Start</div>
+          <div id="explanation-body" class="explanation-body"></div>
+        </div>
+
+        <!-- STEROWANIE KROKAMI -->
+        <div class="controls-bar">
+          <button type="button" id="btn-start" class="btn-ctrl" title="Wróć na początek">⏮ Początek</button>
+          <button type="button" id="btn-prev" class="btn-ctrl" title="Poprzedni krok (Strzałka w lewo)">◀ Poprzedni</button>
+          <button type="button" id="btn-play" class="btn-ctrl btn-ctrl-play" title="Odtwórz / Pauza (Spacja)">▶ Odtwórz</button>
+          <button type="button" id="btn-next" class="btn-ctrl btn-ctrl-primary" title="Następny krok (Strzałka w prawo)">Następny ▶</button>
+          <button type="button" id="btn-end" class="btn-ctrl" title="Przejdź do końca">Koniec ⏭</button>
+        </div>
+
+        <!-- SUWAK TEMPA I SKRÓTY -->
+        <div class="speed-row">
+          <label class="speed-slider-wrap" for="speed-slider">
+            <span>Tempo:</span>
+            <input type="range" id="speed-slider" class="speed-slider" min="1" max="3" step="1" value="2">
+            <span id="speed-label" class="speed-label-pill">Średnio</span>
+          </label>
+          <div class="shortcuts-hint">
+            Skróty: <span class="kbd">←</span> <span class="kbd">→</span> krok, <span class="kbd">Spacja</span> odtwórz/pauza
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- DOLNA SEKCJA: PODSUMOWANIE I ŚCIĄGAWKA -->
+    <div class="bottom-stack">
+      <section class="card summary-card" aria-label="Podsumowanie wyniku">
+        <h2 class="card-title">Podsumowanie wyniku</h2>
+
+        <div id="final-eq-banner" class="final-eq-banner"></div>
+
+        <div class="summary-grid">
+          <div class="summary-tile">
+            <div class="summary-tile-label">Wynik końcowy</div>
+            <div id="sum-result" class="summary-tile-value"></div>
+            <div id="sum-result-sub" class="summary-tile-sub"></div>
+          </div>
+
+          <div class="summary-tile">
+            <div class="summary-tile-label">Liczba przeciwna do wyniku</div>
+            <div id="sum-opposite" class="summary-tile-value"></div>
+            <div class="summary-tile-sub">leży po drugiej stronie zera na osi</div>
+          </div>
+
+          <div class="summary-tile">
+            <div class="summary-tile-label">Wartość bezwzględna |wynik|</div>
+            <div id="sum-abs" class="summary-tile-value"></div>
+            <div class="summary-tile-sub">odległość wyniku od 0 na osi</div>
+          </div>
+
+          <div class="summary-tile">
+            <div class="summary-tile-label">Statystyka wyrażenia</div>
+            <div id="sum-stats" class="summary-tile-value" style="font-size: 0.96rem;"></div>
+            <div id="sum-stats-sub" class="summary-tile-sub"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ŚCIĄGAWKA EDUKACYJNA -->
+      <section class="card" aria-label="Ściągawka matematyczna">
+        <details class="edu-details">
+          <summary>📘 Ściągawka: Reguły znaków, opuszczanie nawiasów i działania na liczbach całkowitych</summary>
+          <div class="edu-details-body">
+            <div class="cheat-grid">
+              <div class="cheat-box">
+                <h3>1. Dwa znaki obok siebie (upraszczanie)</h3>
+                <p>Gdy obok siebie stoją dwa znaki (np. przed liczbą w nawiasie), zastępujemy je jednym znakiem:</p>
+                <div class="sign-rules-grid">
+                  <div class="sign-rule-pill" style="color:var(--blue-dark);">+ (+a) = +a</div>
+                  <div class="sign-rule-pill" style="color:var(--blue-dark);">− (−a) = +a</div>
+                  <div class="sign-rule-pill" style="color:var(--red-dark);">+ (−a) = −a</div>
+                  <div class="sign-rule-pill" style="color:var(--red-dark);">− (+a) = −a</div>
+                </div>
+                <p style="margin-top:8px; font-size:0.82rem; color:var(--text-muted);"><strong>Zapamiętaj:</strong> Dwa takie same znaki dają <strong>+</strong>, a dwa różne znaki dają <strong>−</strong>!</p>
+              </div>
+
+              <div class="cheat-box">
+                <h3>2. Opuszczanie nawiasów z działaniem</h3>
+                <ul>
+                  <li><strong>Znak „+” przed nawiasem:</strong> opuszczamy nawias i <strong>nie zmieniamy znaków</strong> wewnątrz, np. <code>10 + (−4 + 7) = 10 − 4 + 7</code>.</li>
+                  <li><strong>Znak „−” przed nawiasem:</strong> opuszczamy nawias i <strong>zmieniamy wszystkie znaki wewnątrz na przeciwne</strong>, np. <code>10 − (−4 + 7) = 10 + 4 − 7</code>.</li>
+                </ul>
+              </div>
+
+              <div class="cheat-box">
+                <h3>3. Dodawanie i odejmowanie w pamięci</h3>
+                <ul>
+                  <li><strong>Ten sam znak (np. −8 − 5):</strong> dodajemy wartości (8 + 5 = 13) i zachowujemy wspólny znak → <strong>−13</strong>.</li>
+                  <li><strong>Różne znaki (np. −13 + 12):</strong> od większej wartości odejmujemy mniejszą (13 − 12 = 1) i stawiamy znak liczby o większej wartości bezwzględnej → <strong>−1</strong>.</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </details>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * KALKULATOR: DODAWANIE I ODEJMOWANIE LICZB CAŁKOWITYCH
+     * 100% offline, bez zewnętrznych zależności, dokładna arytmetyka BigInt.
+     * Rekurencyjny parser wyrażeń (AST) z obsługą nawiasów () i [] o dowolnym zagnieżdżeniu
+     * oraz dowolnej długości wyrażenia.
+     */
+    (function () {
+      'use strict';
+
+      // =========================================================
+      // PULA LOSOWANIA I KONFIGURACJA TEMPA
+      // =========================================================
+      const RANDOM_EXPRESSIONS = [
+        '-7 + 12 - 9 + 4',
+        '15 + (-8) - (-6) + (-10)',
+        '-8 + (-5) - (-12) + (4 - 9)',
+        '20 - [12 - (5 - 8)] + (-4)',
+        '-(6 - 11) + (-3 - 7) - (-15 + 9)',
+        '-14 + 25 - (-18) + (-30) - (7 - 19) + 8',
+        '(-12 + 5) - (-9 + 14) + (-3)',
+        '30 - (18 - 25) + (-11 - 6)',
+        '-[ -4 + (9 - 15) ] - 10',
+        '-22 - (-14) + (-8) - (-16)',
+        '(13 - 20) - [ -5 + (4 - 11) ]',
+        '-9 + (-6) - (-15) + (12 - 18) + 7'
+      ];
+
+      const SPEED_MAP = {
+        1: { label: 'Wolno', ms: 2400 },
+        2: { label: 'Średnio', ms: 1500 },
+        3: { label: 'Szybko', ms: 800 }
+      };
+
+      // =========================================================
+      // STAN APLIKACJI
+      // =========================================================
+      const state = {
+        strategy: 'inside', // 'inside' (najpierw oblicz w nawiasach) | 'open' (opuszczanie nawiasów)
+        showAxis: true,
+        useColors: true,
+        model: null,
+        currentStep: 0,
+        isPlaying: false,
+        playTimer: null,
+        speedLevel: 2
+      };
+
+      // =========================================================
+      // REFERENCJE DO ELEMENTÓW DOM
+      // =========================================================
+      const elExprInput = document.getElementById('expr-input');
+      const elBtnClear = document.getElementById('btn-clear');
+      const elBtnCalc = document.getElementById('btn-calc');
+      const elBtnRandom = document.getElementById('btn-random');
+      const elErrorBox = document.getElementById('error-box');
+
+      const elStratInside = document.getElementById('strat-inside');
+      const elStratOpen = document.getElementById('strat-open');
+      const elOptAxis = document.getElementById('opt-axis');
+      const elOptColors = document.getElementById('opt-colors');
+
+      const elStageBadge = document.getElementById('stage-badge');
+      const elStepCounter = document.getElementById('step-counter');
+      const elProgressFill = document.getElementById('progress-fill');
+      const elNotebookLines = document.getElementById('notebook-lines');
+      const elAxisContainer = document.getElementById('axis-container');
+      const elExplanationCard = document.getElementById('explanation-card');
+      const elExplanationTitle = document.getElementById('explanation-title');
+      const elExplanationBody = document.getElementById('explanation-body');
+
+      const elBtnStart = document.getElementById('btn-start');
+      const elBtnPrev = document.getElementById('btn-prev');
+      const elBtnPlay = document.getElementById('btn-play');
+      const elBtnNext = document.getElementById('btn-next');
+      const elBtnEnd = document.getElementById('btn-end');
+      const elSpeedSlider = document.getElementById('speed-slider');
+      const elSpeedLabel = document.getElementById('speed-label');
+
+      const elFinalEqBanner = document.getElementById('final-eq-banner');
+      const elSumResult = document.getElementById('sum-result');
+      const elSumResultSub = document.getElementById('sum-result-sub');
+      const elSumOpposite = document.getElementById('sum-opposite');
+      const elSumAbs = document.getElementById('sum-abs');
+      const elSumStats = document.getElementById('sum-stats');
+      const elSumStatsSub = document.getElementById('sum-stats-sub');
+
+      // =========================================================
+      // FORMATOWANIE LICZB CAŁKOWITYCH
+      // =========================================================
+
+      function formatInt(val) {
+        const big = BigInt(val);
+        if (big < 0n) {
+          const absStr = (-big).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '\u00A0');
+          return `−${absStr}`;
+        }
+        return big.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '\u00A0');
+      }
+
+      function formatSignedChip(val) {
+        const big = BigInt(val);
+        const cls = big > 0n ? 'chip-blue' : (big < 0n ? 'chip-red' : 'chip-teal');
+        return `<span class="chip ${cls}">${formatInt(big)}</span>`;
+      }
+
+      // =========================================================
+      // TOKENIZER I REKURENCYJNY PARSER WYRAŻEŃ (AST)
+      // =========================================================
+
+      /**
+       * Tokenizuje wejściowy tekst wyrażenia na tokeny:
+       * NUM, PLUS, MINUS, LPAREN, RPAREN.
+       */
+      function tokenizeExpression(rawText) {
+        // Normalizacja znaków Unicode (półpauza −, pauza – na zwykły minus -, nawiasy {} na [])
+        const cleaned = rawText
+          .replace(/[\u2212\u2013\u2014]/g, '-')
+          .replace(/\{/g, '[')
+          .replace(/\}/g, ']');
+
+        const tokens = [];
+        let i = 0;
+
+        while (i < cleaned.length) {
+          const ch = cleaned[i];
+
+          if (/\s/.test(ch)) {
+            i++;
+            continue;
+          }
+
+          if (ch === '+') {
+            tokens.push({ type: 'PLUS', text: '+', pos: i });
+            i++;
+            continue;
+          }
+
+          if (ch === '-') {
+            tokens.push({ type: 'MINUS', text: '-', pos: i });
+            i++;
+            continue;
+          }
+
+          if (ch === '(' || ch === '[') {
+            tokens.push({ type: 'LPAREN', bracket: ch, pos: i });
+            i++;
+            continue;
+          }
+
+          if (ch === ')' || ch === ']') {
+            tokens.push({ type: 'RPAREN', bracket: ch, pos: i });
+            i++;
+            continue;
+          }
+
+          if (/\d/.test(ch)) {
+            let numStr = '';
+            const startPos = i;
+            while (i < cleaned.length && /\d/.test(cleaned[i])) {
+              numStr += cleaned[i];
+              i++;
+            }
+            if (cleaned[i] === ',' || cleaned[i] === '.') {
+              return {
+                ok: false,
+                error: 'Ten kalkulator obsługuje wyłącznie <strong>liczby całkowite</strong> (bez przecinków i ułamków).'
+              };
+            }
+            tokens.push({ type: 'NUM', value: BigInt(numStr), pos: startPos });
+            continue;
+          }
+
+          if (ch === '*' || ch === '×' || ch === '·' || ch === '/' || ch === ':') {
+            return {
+              ok: false,
+              error: `Wykryto znak <strong>„${ch}”</strong>. Ten kalkulator służy wyłącznie do <strong>dodawania i odejmowania</strong> liczb całkowitych.`
+            };
+          }
+
+          return {
+            ok: false,
+            error: `Niedozwolony znak <strong>„${ch}”</strong> w wyrażeniu. Używaj wyłącznie cyfr, znaków <strong>+</strong>, <strong>−</strong> oraz nawiasów <strong>( )</strong>, <strong>[ ]</strong>.`
+          };
+        }
+
+        if (tokens.length === 0) {
+          return { ok: false, error: 'Wpisz wyrażenie matematyczne do obliczenia (np. <strong>-8 + (-5) - (-12)</strong>).' };
+        }
+
+        return { ok: true, tokens };
+      }
+
+      /**
+       * Buduje drzewo składniowe (AST) wyrażenia:
+       * Węzły:
+       * - { kind: 'num', value: BigInt }
+       * - { kind: 'unary', sign: '+' | '-', expr: Node }
+       * - { kind: 'group', bracket: '(' | '[', expr: Node }
+       * - { kind: 'chain', items: [{ sign: '+' | '-', node: Node }, ...] }
+       */
+      function parseExpressionTokens(tokens) {
+        let idx = 0;
+
+        function peek() {
+          return tokens[idx] || null;
+        }
+
+        function consume() {
+          return tokens[idx++];
+        }
+
+        function parseChain(stopAtBracket) {
+          const items = [];
+          let firstSign = '+';
+
+          if (peek() && (peek().type === 'PLUS' || peek().type === 'MINUS')) {
+            firstSign = consume().type === 'MINUS' ? '-' : '+';
+          }
+
+          const firstAtom = parseAtom();
+          if (!firstAtom.ok) return firstAtom;
+          items.push({ sign: firstSign, node: firstAtom.node });
+
+          while (peek()) {
+            const t = peek();
+            if (t.type === 'RPAREN') {
+              if (!stopAtBracket) {
+                return { ok: false, error: `Napraw nawiasy: zbędny nawias zamykający <strong>„${t.bracket}”</strong> bez odpowiadającego mu nawiasu otwierającego.` };
+              }
+              break;
+            }
+            if (t.type === 'PLUS' || t.type === 'MINUS') {
+              const opSign = consume().type === 'MINUS' ? '-' : '+';
+              const nextAtom = parseAtom();
+              if (!nextAtom.ok) return nextAtom;
+              items.push({ sign: opSign, node: nextAtom.node });
+            } else {
+              return { ok: false, error: 'Brakuje znaku <strong>+</strong> lub <strong>−</strong> między liczbami lub nawiasami.' };
+            }
+          }
+
+          if (items.length === 1 && items[0].sign === '+') {
+            return { ok: true, node: items[0].node };
+          }
+          return { ok: true, node: { kind: 'chain', items } };
+        }
+
+        function parseAtom() {
+          const t = peek();
+          if (!t) {
+            return { ok: false, error: 'Wyrażenie jest niekompletne — brakuje liczby na końcu lub po znaku działania.' };
+          }
+
+          if (t.type === 'PLUS' || t.type === 'MINUS') {
+            const s = consume().type === 'MINUS' ? '-' : '+';
+            const inner = parseAtom();
+            if (!inner.ok) return inner;
+            return { ok: true, node: { kind: 'unary', sign: s, expr: inner.node } };
+          }
+
+          if (t.type === 'NUM') {
+            consume();
+            return { ok: true, node: { kind: 'num', value: t.value } };
+          }
+
+          if (t.type === 'LPAREN') {
+            const openTok = consume();
+            if (peek() && peek().type === 'RPAREN') {
+              return { ok: false, error: `Wykryto pusty nawias <strong>${openTok.bracket}${peek().bracket}</strong>. Wpisz wyrażenie wewnątrz nawiasu.` };
+            }
+            const innerChain = parseChain(openTok.bracket);
+            if (!innerChain.ok) return innerChain;
+
+            const closeTok = peek();
+            if (!closeTok || closeTok.type !== 'RPAREN') {
+              const expected = openTok.bracket === '[' ? ']' : ')';
+              return { ok: false, error: `Brakuje nawiasu zamykającego <strong>„${expected}”</strong>.` };
+            }
+            const expectedClose = openTok.bracket === '[' ? ']' : ')';
+            if (closeTok.bracket !== expectedClose) {
+              return { ok: false, error: `Niezgodne typy nawiasów: otwarto <strong>„${openTok.bracket}”</strong>, a zamknięto <strong>„${closeTok.bracket}”</strong>.` };
+            }
+            consume();
+            return { ok: true, node: { kind: 'group', bracket: openTok.bracket, expr: innerChain.node } };
+          }
+
+          return { ok: false, error: `Nieoczekiwany znak <strong>„${t.bracket || t.text}”</strong> w wyrażeniu.` };
+        }
+
+        const res = parseChain(null);
+        if (!res.ok) return res;
+        if (idx < tokens.length) {
+          return { ok: false, error: 'Nieoczekiwany koniec wyrażenia.' };
+        }
+        return res;
+      }
+
+      // =========================================================
+      // OPERACJE NA AST I RENDEROWANIE DRZEWA DO HTML
+      // =========================================================
+
+      function cloneNode(node) {
+        if (!node) return null;
+        if (node.kind === 'num') return { kind: 'num', value: node.value };
+        if (node.kind === 'unary') return { kind: 'unary', sign: node.sign, expr: cloneNode(node.expr) };
+        if (node.kind === 'group') return { kind: 'group', bracket: node.bracket, expr: cloneNode(node.expr) };
+        if (node.kind === 'chain') {
+          return {
+            kind: 'chain',
+            items: node.items.map(it => ({ sign: it.sign, node: cloneNode(it.node) }))
+          };
+        }
+        return node;
+      }
+
+      function flipSign(s) {
+        return s === '+' ? '-' : '+';
+      }
+
+      function combineSigns(s1, s2) {
+        return s1 === s2 ? '+' : '-';
+      }
+
+      /**
+       * Oblicza dokładną wartość dowolnego poddrzewa AST.
+       */
+      function evalAst(node) {
+        if (node.kind === 'num') return node.value;
+        if (node.kind === 'unary') {
+          const v = evalAst(node.expr);
+          return node.sign === '-' ? -v : v;
+        }
+        if (node.kind === 'group') return evalAst(node.expr);
+        if (node.kind === 'chain') {
+          let total = 0n;
+          for (const it of node.items) {
+            const v = evalAst(it.node);
+            total += it.sign === '-' ? -v : v;
+          }
+          return total;
+        }
+        return 0n;
+      }
+
+      /**
+       * Zlicza wszystkie liczby występujące w wyrażeniu początkowym (do statystyk).
+       */
+      function countNumbersInAst(node) {
+        if (node.kind === 'num') return 1;
+        if (node.kind === 'unary' || node.kind === 'group') return countNumbersInAst(node.expr);
+        if (node.kind === 'chain') {
+          return node.items.reduce((acc, it) => acc + countNumbersInAst(it.node), 0);
+        }
+        return 0;
+      }
+
+      /**
+       * Renderuje węzeł AST do czytelnego HTML (z opcjonalnym podświetleniem konkretnego poddrzewa lub pary elementów).
+       */
+      function renderAstToHtml(node, opts = {}) {
+        const {
+          highlightRef = null,
+          highlightClass = 'hl-focus',
+          highlightChainPair = false,
+          useColors = true
+        } = opts;
+
+        const wrapIfTarget = (targetNode, html) => {
+          if (highlightRef && targetNode === highlightRef) {
+            return `<span class="${highlightClass}">${html}</span>`;
+          }
+          return html;
+        };
+
+        const colorNum = (val, text) => {
+          if (!useColors) return text;
+          if (val > 0n) return `<span class="tok-pos">${text}</span>`;
+          if (val < 0n) return `<span class="tok-neg">${text}</span>`;
+          return `<span class="tok-zero">${text}</span>`;
+        };
+
+        if (node.kind === 'num') {
+          return wrapIfTarget(node, colorNum(node.value, formatInt(node.value)));
+        }
+
+        if (node.kind === 'unary') {
+          if (node.expr.kind === 'num') {
+            const signedVal = node.sign === '-' ? -node.expr.value : node.expr.value;
+            const prefix = node.sign === '-' ? '−' : '+';
+            return wrapIfTarget(node, colorNum(signedVal, `${prefix}${formatInt(node.expr.value)}`));
+          }
+          const signStr = node.sign === '-' ? '−' : '+';
+          const innerHtml = renderAstToHtml(node.expr, opts);
+          return wrapIfTarget(node, `<span class="tok-op">${signStr}</span>${innerHtml}`);
+        }
+
+        if (node.kind === 'group') {
+          const openB = node.bracket;
+          const closeB = openB === '[' ? ']' : ')';
+          const innerHtml = renderAstToHtml(node.expr, opts);
+          return wrapIfTarget(node, `<span class="tok-paren">${openB}</span>${innerHtml}<span class="tok-paren">${closeB}</span>`);
+        }
+
+        if (node.kind === 'chain') {
+          const parts = [];
+          for (let i = 0; i < node.items.length; i++) {
+            const it = node.items[i];
+            let termHtml = '';
+
+            // Czy element jest prostą liczbą ze znakiem (np. -8 lub +5)?
+            if (it.node.kind === 'num') {
+              const signedVal = it.sign === '-' ? -it.node.value : it.node.value;
+              if (i === 0) {
+                const leadSign = it.sign === '-' ? '−' : '';
+                termHtml = wrapIfTarget(it.node, colorNum(signedVal, `${leadSign}${formatInt(it.node.value)}`));
+              } else {
+                const opSym = it.sign === '-' ? '−' : '+';
+                termHtml = `<span class="tok-op">${opSym}</span>` + wrapIfTarget(it.node, colorNum(signedVal, formatInt(it.node.value)));
+              }
+            } else {
+              // Złożony element (np. (-5), -(4 - 9), +[...])
+              const inner = renderAstToHtml(it.node, opts);
+              if (i === 0) {
+                const leadOp = it.sign === '-' ? '<span class="tok-op">−</span>' : '';
+                termHtml = `${leadOp}${inner}`;
+              } else {
+                const opSym = it.sign === '-' ? '−' : '+';
+                termHtml = `<span class="tok-op">${opSym}</span>${inner}`;
+              }
+            }
+
+            parts.push(termHtml);
+          }
+
+          if (highlightChainPair && parts.length >= 2) {
+            const pairHtml = `<span class="${highlightClass}">${parts[0]}${parts[1]}</span>`;
+            return wrapIfTarget(node, [pairHtml, ...parts.slice(2)].join(''));
+          }
+
+          return wrapIfTarget(node, parts.join(''));
+        }
+
+        return '';
+      }
+
+      // =========================================================
+      // REDUKCJA KROK PO KROKU (SILNIK DYDAKTYCZNY)
+      // =========================================================
+
+      /**
+       * Spłaszcza zagnieżdżone węzły `chain` w jeden płaski ciąg składników.
+       */
+      function flattenChains(node) {
+        if (node.kind === 'chain') {
+          const flatItems = [];
+          for (const it of node.items) {
+            const sub = flattenChains(it.node);
+            if (sub.kind === 'chain') {
+              for (const subIt of sub.items) {
+                flatItems.push({
+                  sign: combineSigns(it.sign, subIt.sign),
+                  node: subIt.node
+                });
+              }
+            } else if (sub.kind === 'unary') {
+              flatItems.push({
+                sign: combineSigns(it.sign, sub.sign),
+                node: sub.expr
+              });
+            } else {
+              flatItems.push({ sign: it.sign, node: sub });
+            }
+          }
+          if (flatItems.length === 1 && flatItems[0].sign === '+') {
+            return flatItems[0].node;
+          }
+          return { kind: 'chain', items: flatItems };
+        }
+        if (node.kind === 'unary') {
+          const sub = flattenChains(node.expr);
+          if (sub.kind === 'unary') {
+            const comb = combineSigns(node.sign, sub.sign);
+            return comb === '+' ? sub.expr : { kind: 'unary', sign: '-', expr: sub.expr };
+          }
+          return { kind: 'unary', sign: node.sign, expr: sub };
+        }
+        if (node.kind === 'group') {
+          return { kind: 'group', bracket: node.bracket, expr: flattenChains(node.expr) };
+        }
+        return node;
+      }
+
+      /**
+       * Szuka najbardziej wewnętrznego nawiasu `group` w drzewie AST.
+       */
+      function findInnermostGroup(node, parent = null, key = null, index = -1) {
+        if (node.kind === 'group') {
+          const deeper = findInnermostGroup(node.expr, node, 'expr', -1);
+          if (deeper) return deeper;
+          return { groupNode: node, parent, key, index };
+        }
+        if (node.kind === 'unary') {
+          return findInnermostGroup(node.expr, node, 'expr', -1);
+        }
+        if (node.kind === 'chain') {
+          for (let i = 0; i < node.items.length; i++) {
+            const found = findInnermostGroup(node.items[i].node, node, 'items', i);
+            if (found) return found;
+          }
+        }
+        return null;
+      }
+
+      /**
+       * Podmienia znaleziony węzeł na nowy węzeł w rodzicu (lub zwraca nowy korzeń).
+       */
+      function replaceTargetNode(root, info, newNode) {
+        if (!info.parent) return newNode;
+        if (info.key === 'expr') {
+          info.parent.expr = newNode;
+        } else if (info.key === 'items') {
+          info.parent.items[info.index].node = newNode;
+        }
+        return root;
+      }
+
+      /**
+       * Przekształca pojedynczą liczbę ze znakiem w czysty węzeł AST (`num` lub `unary(-, num)`).
+       */
+      function signedBigToNode(val) {
+        if (val < 0n) {
+          return { kind: 'unary', sign: '-', expr: { kind: 'num', value: -val } };
+        }
+        return { kind: 'num', value: val };
+      }
+
+      /**
+       * Sprawdza, czy nawias zawiera tylko pojedynczą liczbę (np. (-5), (+7), (4), [ -3 ]).
+       */
+      function isSingleNumberGroup(groupNode) {
+        const inner = groupNode.expr;
+        if (inner.kind === 'num') return { isSingle: true, sign: '+', val: inner.value };
+        if (inner.kind === 'unary' && inner.expr.kind === 'num') {
+          return { isSingle: true, sign: inner.sign, val: inner.expr.value };
+        }
+        return { isSingle: false };
+      }
+
+      /**
+       * Generuje wszystkie kroki obliczeń dla danego AST i wybranej strategii ('inside' | 'open').
+       */
+      function buildCalculationModel(rootAst, strategy, useColors) {
+        const totalNumbersCount = countNumbersInAst(rootAst);
+        const finalResult = evalAst(rootAst);
+        const startExprHtml = renderAstToHtml(rootAst, { useColors });
+
+        let curAst = flattenChains(cloneNode(rootAst));
+        const steps = [];
+        const linesSoFar = [];
+        const axisMoves = []; // Wszystkie kolejne ruchy (od prawej do lewej -> w kolejności wykonania) do osi liczbowej
+
+        function pushStep(cfg) {
+          if (cfg.newLine) {
+            linesSoFar.push(cfg.newLine);
+          }
+          steps.push({
+            stage: cfg.stage,
+            stageLabel: cfg.stageLabel,
+            title: cfg.title,
+            explanationHtml: cfg.explanationHtml,
+            lines: linesSoFar.map(l => ({ ...l })),
+            axisSnapshot: cfg.axisSnapshot || null
+          });
+        }
+
+        // KROK 0: START
+        pushStep({
+          stage: 'start',
+          stageLabel: 'Start',
+          title: 'Zapisujemy wyrażenie w zeszycie',
+          explanationHtml: `Mamy do obliczenia wyrażenie zawierające <strong>${totalNumbersCount}</strong> ${totalNumbersCount === 1 ? 'liczbę' : (totalNumbersCount <= 4 ? 'liczby' : 'liczb')}. Kliknij <strong>„Następny”</strong> lub <strong>„Odtwórz”</strong>, aby prześledzić rozwiązanie krok po kroku.`,
+          newLine: {
+            tag: 'Wyrażenie',
+            html: startExprHtml
+          }
+        });
+
+        let guard = 0;
+        while (guard < 80) {
+          guard++;
+          curAst = flattenChains(curAst);
+
+          // 1. Szukamy najbardziej wewnętrznego nawiasu
+          const grpInfo = findInnermostGroup(curAst);
+
+          if (grpInfo) {
+            const { groupNode, parent, key, index } = grpInfo;
+            const singleInfo = isSingleNumberGroup(groupNode);
+
+            // Przypadek A: Nawias wokół pojedynczej liczby, np. + (-5), - (-12), (-8) + 3
+            if (singleInfo.isSingle) {
+              const beforeHtml = renderAstToHtml(curAst, {
+                highlightRef: groupNode,
+                highlightClass: 'hl-focus hl-signs',
+                useColors
+              });
+
+              let explainHtml = '';
+              if (!parent) {
+                // Nawias obejmuje całe wyrażenie, np. (-5)
+                const signedVal = singleInfo.sign === '-' ? -singleInfo.val : singleInfo.val;
+                curAst = signedBigToNode(signedVal);
+                explainHtml = `Opuszczamy zbędny nawias wokół pojedynczej liczby: <span class="chip chip-amber">${groupNode.bracket}${singleInfo.sign === '-' ? '−' : ''}${formatInt(singleInfo.val)}${groupNode.bracket === '[' ? ']' : ')'}</span> = ${formatSignedChip(signedVal)}.`;
+              } else if (parent.kind === 'unary') {
+                const comb = combineSigns(parent.sign, singleInfo.sign);
+                const signedVal = comb === '-' ? -singleInfo.val : singleInfo.val;
+                const ruleStr = `${parent.sign === '-' ? '−' : '+'}(${singleInfo.sign === '-' ? '−' : '+'}${formatInt(singleInfo.val)}) = ${comb === '-' ? '−' : '+'}${formatInt(singleInfo.val)}`;
+                curAst = replaceTargetNode(curAst, grpInfo, signedBigToNode(signedVal));
+                // Jeśli parent był unary na samym szczycie, flattenChains uprości go
+                explainHtml = `Upraszczamy dwa znaki obok siebie (<span class="chip chip-amber">${parent.sign === '-' ? '−' : '+'}</span> oraz <span class="chip chip-amber">${singleInfo.sign === '-' ? '−' : '+'}</span>): <span class="chip chip-amber">${ruleStr}</span>.`;
+              } else if (parent.kind === 'chain') {
+                const outerSign = parent.items[index].sign;
+                const comb = combineSigns(outerSign, singleInfo.sign);
+                parent.items[index].sign = comb;
+                parent.items[index].node = { kind: 'num', value: singleInfo.val };
+
+                const ruleExplain = outerSign === singleInfo.sign
+                  ? 'dwa takie same znaki obok siebie dają <strong>+</strong>'
+                  : 'dwa różne znaki obok siebie dają <strong>−</strong>';
+                const ruleExample = `${outerSign === '-' ? '−' : '+'} (${singleInfo.sign === '-' ? '−' : '+'}${formatInt(singleInfo.val)}) = ${comb === '-' ? '−' : '+'}${formatInt(singleInfo.val)}`;
+                explainHtml = `Opuszczamy nawias wokół pojedynczej liczby (${ruleExplain}): <span class="chip chip-amber">${ruleExample}</span>.`;
+              }
+
+              curAst = flattenChains(curAst);
+              const afterHtml = renderAstToHtml(curAst, { useColors });
+
+              // Zaktualizuj poprzedni wiersz podświetleniem, a nowy dopisz jako wynik uproszczenia znaków
+              if (linesSoFar.length > 0) {
+                linesSoFar[linesSoFar.length - 1].html =
+                  (linesSoFar.length === 1 ? '' : '<span class="tok-op">=</span>') + beforeHtml;
+              }
+
+              pushStep({
+                stage: 'signs',
+                stageLabel: 'Upraszczanie znaków',
+                title: 'Opuszczamy nawias — dwa znaki obok siebie',
+                explanationHtml: explainHtml,
+                newLine: {
+                  tag: 'Znaki',
+                  isSigns: true,
+                  html: `<span class="tok-op">=</span>${afterHtml}`
+                }
+              });
+              continue;
+            }
+
+            // Przypadek B: Nawias zawiera działanie wieloskładnikowe, np. (4 - 9) lub [12 - (5 - 8)]
+            if (strategy === 'inside') {
+              // Strategia 1: Najpierw obliczamy wartość wewnątrz nawiasu!
+              const beforeHtml = renderAstToHtml(curAst, {
+                highlightRef: groupNode,
+                highlightClass: 'hl-focus hl-parens',
+                useColors
+              });
+
+              const innerExprHtml = renderAstToHtml(groupNode.expr, { useColors });
+              const innerVal = evalAst(groupNode.expr);
+              const replacement = signedBigToNode(innerVal);
+
+              // Jeśli nawias ma znak przed sobą (np. - (4 - 9)), zostawiamy wynik w nawiasie (-5), aby w następnym kroku pokazać zmianę znaku!
+              const hasSignBefore = parent !== null;
+              const nextNode = hasSignBefore && innerVal < 0n
+                ? { kind: 'group', bracket: groupNode.bracket, expr: replacement }
+                : replacement;
+
+              curAst = replaceTargetNode(curAst, grpInfo, nextNode);
+              curAst = flattenChains(curAst);
+              const afterHtml = renderAstToHtml(curAst, { useColors });
+
+              if (linesSoFar.length > 0) {
+                linesSoFar[linesSoFar.length - 1].html =
+                  (linesSoFar.length === 1 ? '' : '<span class="tok-op">=</span>') + beforeHtml;
+              }
+
+              pushStep({
+                stage: 'parens',
+                stageLabel: 'Obliczenia w nawiasie',
+                title: 'Obliczamy wartość wewnątrz nawiasu',
+                explanationHtml: `Najpierw wykonujemy działanie wewnątrz najbardziej wewnętrznego nawiasu: <span class="chip chip-purple">${innerExprHtml}</span> = ${formatSignedChip(innerVal)}.`,
+                newLine: {
+                  tag: 'Nawias',
+                  isParens: true,
+                  html: `<span class="tok-op">=</span>${afterHtml}`
+                }
+              });
+              continue;
+            } else {
+              // Strategia 2: Opuszczanie nawiasów (z zachowaniem lub zmianą znaków wewnątrz)
+              const beforeHtml = renderAstToHtml(curAst, {
+                highlightRef: groupNode,
+                highlightClass: 'hl-focus hl-parens',
+                useColors
+              });
+
+              let outerSign = '+';
+              if (parent && parent.kind === 'unary') outerSign = parent.sign;
+              else if (parent && parent.kind === 'chain') outerSign = parent.items[index].sign;
+
+              const innerChain = groupNode.expr.kind === 'chain'
+                ? groupNode.expr
+                : { kind: 'chain', items: [{ sign: '+', node: groupNode.expr }] };
+
+              const transformedItems = innerChain.items.map(it => ({
+                sign: outerSign === '-' ? flipSign(it.sign) : it.sign,
+                node: it.node
+              }));
+
+              const newChain = { kind: 'chain', items: transformedItems };
+
+              if (!parent) {
+                curAst = newChain;
+              } else if (parent.kind === 'unary') {
+                curAst = replaceTargetNode(curAst, grpInfo, newChain);
+              } else if (parent.kind === 'chain') {
+                parent.items[index].sign = '+';
+                parent.items[index].node = newChain;
+              }
+
+              curAst = flattenChains(curAst);
+              const afterHtml = renderAstToHtml(curAst, { useColors });
+
+              const openExplain = outerSign === '-'
+                ? 'Przed nawiasem stoi znak minus (<span class="chip chip-red">−</span>), dlatego opuszczamy nawias i <strong>zmieniamy wszystkie znaki wewnątrz na przeciwne</strong>.'
+                : 'Przed nawiasem stoi znak plus (<span class="chip chip-blue">+</span>) lub początek wyrażenia, dlatego opuszczamy nawias <strong>bez zmiany znaków</strong>.';
+
+              if (linesSoFar.length > 0) {
+                linesSoFar[linesSoFar.length - 1].html =
+                  (linesSoFar.length === 1 ? '' : '<span class="tok-op">=</span>') + beforeHtml;
+              }
+
+              pushStep({
+                stage: 'parens',
+                stageLabel: 'Opuszczanie nawiasów',
+                title: outerSign === '-' ? 'Opuszczamy nawias ze zmianą znaków' : 'Opuszczamy nawias bez zmiany znaków',
+                explanationHtml: openExplain,
+                newLine: {
+                  tag: 'Opuszczenie nawiasu',
+                  isParens: true,
+                  html: `<span class="tok-op">=</span>${afterHtml}`
+                }
+              });
+              continue;
+            }
+          }
+
+          // 2. Brak nawiasów — sprawdzamy, czy pozostał płaski łańcuch działań do liczenia od lewej do prawej
+          if (curAst.kind === 'chain' && curAst.items.length >= 2) {
+            const firstItem = curAst.items[0];
+            const secondItem = curAst.items[1];
+
+            const leftVal = evalAst(firstItem.node) * (firstItem.sign === '-' ? -1n : 1n);
+            const rightMagnitude = evalAst(secondItem.node);
+            const opSign = secondItem.sign; // '+' lub '-'
+            const delta = opSign === '-' ? -rightMagnitude : rightMagnitude;
+            const stepResult = leftVal + delta;
+
+            const beforeHtml = renderAstToHtml(curAst, {
+              highlightChainPair: true,
+              highlightClass: 'hl-focus',
+              useColors
+            });
+
+            if (linesSoFar.length > 0) {
+              linesSoFar[linesSoFar.length - 1].html =
+                (linesSoFar.length === 1 ? '' : '<span class="tok-op">=</span>') + beforeHtml;
+            }
+
+            // Zapisujemy ruch na osi liczbowej
+            axisMoves.push({
+              from: leftVal,
+              delta,
+              to: stepResult,
+              label: `${formatInt(leftVal)} ${opSign === '-' ? '−' : '+'} ${formatInt(rightMagnitude)} = ${formatInt(stepResult)}`
+            });
+            const axisSnap = {
+              moves: axisMoves.map(m => ({ ...m })),
+              activeMoveIdx: axisMoves.length - 1
+            };
+
+            // Podmieniamy dwa pierwsze elementy w łańcuchu na ich wynik
+            const newFirstItem = {
+              sign: stepResult < 0n ? '-' : '+',
+              node: { kind: 'num', value: stepResult < 0n ? -stepResult : stepResult }
+            };
+            const restItems = curAst.items.slice(2);
+            if (restItems.length === 0) {
+              curAst = signedBigToNode(stepResult);
+            } else {
+              curAst = { kind: 'chain', items: [newFirstItem, ...restItems] };
+            }
+
+            const afterHtml = renderAstToHtml(curAst, { useColors });
+            const dirExplain = delta > 0n
+              ? `przesuwamy się na osi liczbowej o <strong>${formatInt(rightMagnitude)}</strong> w prawo`
+              : (delta < 0n
+                  ? `przesuwamy się na osi liczbowej o <strong>${formatInt(rightMagnitude)}</strong> w lewo`
+                  : 'dodajemy lub odejmujemy 0 — zostajemy w tym samym miejscu');
+
+            pushStep({
+              stage: 'calc',
+              stageLabel: 'Obliczenia od lewej',
+              title: `Obliczamy od lewej: ${formatInt(leftVal)} ${opSign === '-' ? '−' : '+'} ${formatInt(rightMagnitude)} = ${formatInt(stepResult)}`,
+              explanationHtml: `Wykonujemy działanie od lewej strony: ${formatSignedChip(leftVal)} <span class="chip chip-amber">${opSign === '-' ? '−' : '+'} ${formatInt(rightMagnitude)}</span> = ${formatSignedChip(stepResult)} (${dirExplain}).`,
+              axisSnapshot: axisSnap,
+              newLine: {
+                tag: 'Od lewej do prawej',
+                html: `<span class="tok-op">=</span>${afterHtml}`
+              }
+            });
+            continue;
+          }
+
+          // 3. Pojedyncza liczba na końcu — wychodzimy z pętli
+          break;
+        }
+
+        // KROK KOŃCOWY: PODSUMOWANIE
+        const finalValHtml = renderAstToHtml(signedBigToNode(finalResult), { useColors });
+        const lastAxisSnap = axisMoves.length > 0
+          ? { moves: axisMoves.map(m => ({ ...m })), activeMoveIdx: -1 }
+          : null;
+
+        pushStep({
+          stage: 'done',
+          stageLabel: 'Wynik',
+          title: 'Obliczenia zakończone!',
+          explanationHtml: `Wszystkie nawiasy zostały uproszczone, a działania wykonane od lewej do prawej. Wynik końcowy to ${formatSignedChip(finalResult)}.`,
+          axisSnapshot: lastAxisSnap,
+          newLine: {
+            tag: 'Wynik końcowy',
+            isFinal: true,
+            html: `${startExprHtml}<span class="tok-op">=</span><span class="final-result-box">${finalValHtml}</span>`
+          }
+        });
+
+        return {
+          totalNumbersCount,
+          finalResult,
+          startExprHtml,
+          finalValHtml,
+          steps
+        };
+      }
+
+      // =========================================================
+      // WIZUALIZACJA RUCHU NA OSI LICZBOWEJ (SVG)
+      // =========================================================
+
+      function renderNumberLineSvg(axisSnapshot) {
+        elAxisContainer.innerHTML = '';
+        if (!state.showAxis || !axisSnapshot || axisSnapshot.moves.length === 0) return;
+
+        const { moves, activeMoveIdx } = axisSnapshot;
+
+        // Zbieramy wszystkie odwiedzone punkty (oraz 0) jako liczby Number do przeskalowania osi
+        const ptsBig = [0n];
+        moves.forEach(m => {
+          ptsBig.push(m.from, m.to);
+        });
+
+        let minBig = ptsBig[0];
+        let maxBig = ptsBig[0];
+        ptsBig.forEach(p => {
+          if (p < minBig) minBig = p;
+          if (p > maxBig) maxBig = p;
+        });
+
+        const spanBig = maxBig - minBig;
+        if (spanBig > 200n) {
+          const note = document.createElement('div');
+          note.className = 'axis-note';
+          note.innerHTML = `💡 Oś liczbowa jest automatycznie ukrywana dla bardzo dużych rozpiętości liczb (powyżej 200 jednostek), aby podziałka pozostała czytelna.`;
+          elAxisContainer.appendChild(note);
+          return;
+        }
+
+        const minVal = Number(minBig) - 1;
+        const maxVal = Number(maxBig) + 1;
+        const range = Math.max(2, maxVal - minVal);
+
+        // Dobór kroku podziałki osi (1, 2, 5, 10, 20)
+        let tickStep = 1;
+        if (range > 80) tickStep = 20;
+        else if (range > 40) tickStep = 10;
+        else if (range > 22) tickStep = 5;
+        else if (range > 12) tickStep = 2;
+
+        const svgNS = 'http://www.w3.org/2000/svg';
+        const svgW = 640;
+        const padX = 34;
+        const drawW = svgW - 2 * padX;
+
+        // Liczymy maksymalną wysokość łuków nad osią (kolejne ruchy układamy lekko wyżej, jeśli się nakładają)
+        const baseAxisY = 86;
+        const svgH = 132;
+
+        const toX = (v) => padX + ((v - minVal) / range) * drawW;
+
+        const svg = document.createElementNS(svgNS, 'svg');
+        svg.setAttribute('width', String(svgW));
+        svg.setAttribute('height', String(svgH));
+        svg.setAttribute('viewBox', `0 0 ${svgW} ${svgH}`);
+        svg.style.maxWidth = '100%';
+        svg.style.height = 'auto';
+
+        // Definicja grotów strzałek
+        const defs = document.createElementNS(svgNS, 'defs');
+        const makeMarker = (id, color) => {
+          const m = document.createElementNS(svgNS, 'marker');
+          m.setAttribute('id', id);
+          m.setAttribute('viewBox', '0 0 10 10');
+          m.setAttribute('refX', '8');
+          m.setAttribute('refY', '5');
+          m.setAttribute('markerWidth', '6');
+          m.setAttribute('markerHeight', '6');
+          m.setAttribute('orient', 'auto-start-reverse');
+          const p = document.createElementNS(svgNS, 'path');
+          p.setAttribute('d', 'M 0 1.5 L 9 5 L 0 8.5 z');
+          p.setAttribute('fill', color);
+          m.appendChild(p);
+          return m;
+        };
+        defs.appendChild(makeMarker('arr-blue', '#2563eb'));
+        defs.appendChild(makeMarker('arr-red', '#dc2626'));
+        defs.appendChild(makeMarker('arr-muted', '#94a3b8'));
+        defs.appendChild(makeMarker('arr-axis', '#334155'));
+        svg.appendChild(defs);
+
+        // Główna linia osi liczbowej ze strzałką w prawo
+        const axisLine = document.createElementNS(svgNS, 'line');
+        axisLine.setAttribute('x1', String(padX - 14));
+        axisLine.setAttribute('y1', String(baseAxisY));
+        axisLine.setAttribute('x2', String(svgW - padX + 16));
+        axisLine.setAttribute('y2', String(baseAxisY));
+        axisLine.setAttribute('stroke', '#334155');
+        axisLine.setAttribute('stroke-width', '2.2');
+        axisLine.setAttribute('marker-end', 'url(#arr-axis)');
+        svg.appendChild(axisLine);
+
+        // Podziałka osi
+        const firstTick = Math.ceil(minVal / tickStep) * tickStep;
+        for (let v = firstTick; v <= maxVal; v += tickStep) {
+          const x = toX(v);
+          const isZero = v === 0;
+          const tick = document.createElementNS(svgNS, 'line');
+          tick.setAttribute('x1', x.toFixed(1));
+          tick.setAttribute('y1', String(baseAxisY - (isZero ? 8 : 5)));
+          tick.setAttribute('x2', x.toFixed(1));
+          tick.setAttribute('y2', String(baseAxisY + (isZero ? 8 : 5)));
+          tick.setAttribute('stroke', isZero ? '#0f172a' : '#64748b');
+          tick.setAttribute('stroke-width', isZero ? '2.5' : '1.4');
+          svg.appendChild(tick);
+
+          const lbl = document.createElementNS(svgNS, 'text');
+          lbl.setAttribute('x', x.toFixed(1));
+          lbl.setAttribute('y', String(baseAxisY + 23));
+          lbl.setAttribute('text-anchor', 'middle');
+          lbl.setAttribute('font-family', 'ui-monospace, monospace');
+          lbl.setAttribute('font-size', isZero ? '12.5' : '11');
+          lbl.setAttribute('font-weight', isZero ? '900' : '700');
+          lbl.setAttribute('fill', isZero ? '#0f172a' : '#475569');
+          lbl.textContent = v < 0 ? `−${Math.abs(v)}` : String(v);
+          svg.appendChild(lbl);
+        }
+
+        // Rysujemy łuki kolejnych skoków na osi
+        moves.forEach((mv, idx) => {
+          const fromN = Number(mv.from);
+          const toN = Number(mv.to);
+          const isActive = idx === activeMoveIdx;
+          const isRight = toN >= fromN;
+
+          const x1 = toX(fromN);
+          const x2 = toX(toN);
+          const midX = (x1 + x2) / 2;
+          const distPx = Math.abs(x2 - x1);
+          const arcLift = Math.min(54, Math.max(24, distPx * 0.34));
+          const ctrlY = baseAxisY - arcLift;
+
+          const strokeCol = isActive ? (isRight ? '#2563eb' : '#dc2626') : '#94a3b8';
+          const markerId = isActive ? (isRight ? 'url(#arr-blue)' : 'url(#arr-red)') : 'url(#arr-muted)';
+
+          if (fromN !== toN) {
+            const path = document.createElementNS(svgNS, 'path');
+            path.setAttribute('d', `M ${x1.toFixed(1)} ${baseAxisY - 4} Q ${midX.toFixed(1)} ${ctrlY.toFixed(1)} ${x2.toFixed(1)} ${baseAxisY - 5}`);
+            path.setAttribute('fill', 'none');
+            path.setAttribute('stroke', strokeCol);
+            path.setAttribute('stroke-width', isActive ? '2.8' : '1.6');
+            if (!isActive) path.setAttribute('stroke-dasharray', '4 3');
+            path.setAttribute('marker-end', markerId);
+            svg.appendChild(path);
+          }
+
+          if (isActive) {
+            // Etykieta skoku nad łukiem (np. +12 lub −9)
+            const deltaText = mv.delta >= 0n ? `+${formatInt(mv.delta)}` : formatInt(mv.delta);
+            const jumpLbl = document.createElementNS(svgNS, 'text');
+            jumpLbl.setAttribute('x', midX.toFixed(1));
+            jumpLbl.setAttribute('y', String(Math.max(15, (baseAxisY + ctrlY) / 2 - 4)));
+            jumpLbl.setAttribute('text-anchor', 'middle');
+            jumpLbl.setAttribute('font-family', 'ui-monospace, monospace');
+            jumpLbl.setAttribute('font-size', '12.5');
+            jumpLbl.setAttribute('font-weight', '900');
+            jumpLbl.setAttribute('fill', isRight ? '#1d4ed8' : '#b91c1c');
+            jumpLbl.textContent = deltaText;
+            svg.appendChild(jumpLbl);
+
+            // Punkt startowy
+            const dotStart = document.createElementNS(svgNS, 'circle');
+            dotStart.setAttribute('cx', x1.toFixed(1));
+            dotStart.setAttribute('cy', String(baseAxisY));
+            dotStart.setAttribute('r', '4.5');
+            dotStart.setAttribute('fill', '#ffffff');
+            dotStart.setAttribute('stroke', '#334155');
+            dotStart.setAttribute('stroke-width', '2');
+            svg.appendChild(dotStart);
+
+            // Punkt docelowy (zielony)
+            const dotEnd = document.createElementNS(svgNS, 'circle');
+            dotEnd.setAttribute('cx', x2.toFixed(1));
+            dotEnd.setAttribute('cy', String(baseAxisY));
+            dotEnd.setAttribute('r', '6');
+            dotEnd.setAttribute('fill', '#16a34a');
+            dotEnd.setAttribute('stroke', '#ffffff');
+            dotEnd.setAttribute('stroke-width', '2');
+            svg.appendChild(dotEnd);
+          }
+        });
+
+        // Na ostatnim kroku wyróżniamy punkt końcowy na osi
+        if (activeMoveIdx === -1 && moves.length > 0) {
+          const lastTo = Number(moves[moves.length - 1].to);
+          const xEnd = toX(lastTo);
+          const dotFinal = document.createElementNS(svgNS, 'circle');
+          dotFinal.setAttribute('cx', xEnd.toFixed(1));
+          dotFinal.setAttribute('cy', String(baseAxisY));
+          dotFinal.setAttribute('r', '6.5');
+          dotFinal.setAttribute('fill', '#16a34a');
+          dotFinal.setAttribute('stroke', '#ffffff');
+          dotFinal.setAttribute('stroke-width', '2');
+          svg.appendChild(dotFinal);
+        }
+
+        const panel = document.createElement('div');
+        panel.className = 'axis-panel';
+        const activeMove = activeMoveIdx >= 0 ? moves[activeMoveIdx] : moves[moves.length - 1];
+        panel.innerHTML = `<div class="axis-panel-head"><span>Wizualizacja na osi liczbowej</span><span style="text-transform:none; font-weight:700; color:var(--text-main);">${activeMove ? activeMove.label : ''}</span></div>`;
+
+        const wrap = document.createElement('div');
+        wrap.className = 'axis-svg-wrap';
+        wrap.appendChild(svg);
+        panel.appendChild(wrap);
+        elAxisContainer.appendChild(panel);
+      }
+
+      // =========================================================
+      // RENDEROWANIE PODSUMOWANIA I GŁÓWNEGO WIDOKU
+      // =========================================================
+
+      function renderSummary(model) {
+        const { totalNumbersCount, finalResult, startExprHtml, finalValHtml, steps } = model;
+
+        elFinalEqBanner.innerHTML = `${startExprHtml}<span class="tok-op">=</span><span class="final-result-box">${finalValHtml}</span>`;
+
+        // Wynik końcowy i znak
+        elSumResult.innerHTML = finalValHtml;
+        if (finalResult > 0n) {
+          elSumResultSub.textContent = 'liczba całkowita dodatnia (> 0)';
+        } else if (finalResult < 0n) {
+          elSumResultSub.textContent = 'liczba całkowita ujemna (< 0)';
+        } else {
+          elSumResultSub.textContent = 'zero (ani dodatnia, ani ujemna)';
+        }
+
+        // Liczba przeciwna
+        const opp = -finalResult;
+        elSumOpposite.innerHTML = renderAstToHtml(signedBigToNode(opp), { useColors: state.useColors });
+
+        // Wartość bezwzględna
+        const absVal = finalResult < 0n ? -finalResult : finalResult;
+        elSumAbs.textContent = formatInt(absVal);
+
+        // Statystyka
+        const calcStepsCount = Math.max(0, steps.length - 1);
+        elSumStats.textContent = `${totalNumbersCount} ${totalNumbersCount === 1 ? 'liczba' : (totalNumbersCount <= 4 ? 'liczby' : 'liczb')} • ${calcStepsCount} ${calcStepsCount === 1 ? 'krok' : (calcStepsCount <= 4 ? 'kroki' : 'kroków')}`;
+        elSumStatsSub.textContent = state.strategy === 'inside'
+          ? 'tryb: najpierw oblicz w nawiasach'
+          : 'tryb: opuszczanie nawiasów';
+      }
+
+      function renderAll() {
+        const model = state.model;
+        if (!model) return;
+
+        const maxIdx = model.steps.length - 1;
+        if (state.currentStep > maxIdx) state.currentStep = maxIdx;
+        const step = model.steps[state.currentStep];
+
+        // 1. Odznaki i pasek postępu
+        elStageBadge.textContent = step.stageLabel;
+        elStageBadge.className = `stage-badge stage-${step.stage}`;
+        elStepCounter.textContent = `Krok ${state.currentStep} z ${maxIdx}`;
+        const pct = maxIdx > 0 ? Math.round((state.currentStep / maxIdx) * 100) : 100;
+        elProgressFill.style.width = `${pct}%`;
+
+        // 2. Kumulatywne wiersze na kartce w kratkę
+        elNotebookLines.innerHTML = '';
+        step.lines.forEach((line, idx) => {
+          const isCurrent = idx === step.lines.length - 1;
+          const row = document.createElement('div');
+          row.className = 'eq-line';
+          if (isCurrent) row.classList.add('is-active');
+          if (line.isParens) row.classList.add('line-parens');
+          if (line.isSigns) row.classList.add('line-signs');
+          if (line.isFinal) row.classList.add('line-done');
+
+          row.innerHTML = `<span class="eq-line-tag">${line.tag}</span><div class="eq-math">${line.html}</div>`;
+          elNotebookLines.appendChild(row);
+        });
+
+        // 3. Oś liczbowa SVG
+        renderNumberLineSvg(step.axisSnapshot);
+
+        // 4. Karta objaśnień
+        elExplanationCard.className = `explanation-card theme-${step.stage}`;
+        elExplanationTitle.textContent = step.title;
+        elExplanationBody.innerHTML = step.explanationHtml;
+
+        // 5. Stan przycisków
+        elBtnStart.disabled = state.currentStep === 0;
+        elBtnPrev.disabled = state.currentStep === 0;
+        elBtnNext.disabled = state.currentStep >= maxIdx;
+        elBtnEnd.disabled = state.currentStep >= maxIdx;
+        elBtnPlay.disabled = maxIdx === 0;
+        updatePlayButtonUI();
+
+        // 6. Karta podsumowania
+        renderSummary(model);
+      }
+
+      // =========================================================
+      // WALIDACJA I OBSŁUGA OBLICZEŃ
+      // =========================================================
+
+      function showError(msg) {
+        if (msg) {
+          elExprInput.classList.add('is-invalid');
+          elErrorBox.innerHTML = msg;
+          elErrorBox.classList.add('visible');
+        } else {
+          elExprInput.classList.remove('is-invalid');
+          elErrorBox.innerHTML = '';
+          elErrorBox.classList.remove('visible');
+        }
+      }
+
+      function handleCalculate() {
+        stopAutoPlay();
+        const raw = elExprInput.value;
+
+        const tokRes = tokenizeExpression(raw);
+        if (!tokRes.ok) {
+          showError(tokRes.error);
+          return;
+        }
+
+        const parseRes = parseExpressionTokens(tokRes.tokens);
+        if (!parseRes.ok) {
+          showError(parseRes.error);
+          return;
+        }
+
+        showError('');
+        state.model = buildCalculationModel(parseRes.node, state.strategy, state.useColors);
+        state.currentStep = 0;
+        renderAll();
+      }
+
+      function setStrategy(newStrat) {
+        state.strategy = newStrat;
+        const isInside = newStrat === 'inside';
+        elStratInside.classList.toggle('is-active', isInside);
+        elStratInside.setAttribute('aria-selected', String(isInside));
+        elStratOpen.classList.toggle('is-active', !isInside);
+        elStratOpen.setAttribute('aria-selected', String(!isInside));
+        handleCalculate();
+      }
+
+      // =========================================================
+      // STEROWANIE ODTWARZANIEM
+      // =========================================================
+
+      function stopAutoPlay() {
+        if (state.playTimer !== null) {
+          clearInterval(state.playTimer);
+          state.playTimer = null;
+        }
+        state.isPlaying = false;
+        updatePlayButtonUI();
+      }
+
+      function updatePlayButtonUI() {
+        if (state.isPlaying) {
+          elBtnPlay.textContent = '⏸ Pauza';
+          elBtnPlay.classList.add('is-playing');
+        } else {
+          elBtnPlay.textContent = '▶ Odtwórz';
+          elBtnPlay.classList.remove('is-playing');
+        }
+      }
+
+      function advanceOneStep() {
+        if (!state.model) return;
+        const maxIdx = state.model.steps.length - 1;
+        if (state.currentStep < maxIdx) {
+          state.currentStep++;
+          renderAll();
+          if (state.currentStep >= maxIdx) stopAutoPlay();
+        } else {
+          stopAutoPlay();
+        }
+      }
+
+      function toggleAutoPlay() {
+        if (!state.model || state.model.steps.length <= 1) return;
+        if (state.isPlaying) {
+          stopAutoPlay();
+          return;
+        }
+        if (state.currentStep >= state.model.steps.length - 1) {
+          state.currentStep = 0;
+          renderAll();
+        }
+        state.isPlaying = true;
+        updatePlayButtonUI();
+        advanceOneStep();
+        if (state.isPlaying) {
+          state.playTimer = setInterval(advanceOneStep, SPEED_MAP[state.speedLevel].ms);
+        }
+      }
+
+      // =========================================================
+      // ZDARZENIA (EVENT LISTENERS)
+      // =========================================================
+
+      elBtnCalc.addEventListener('click', handleCalculate);
+
+      elExprInput.addEventListener('input', () => {
+        elExprInput.classList.remove('is-invalid');
+      });
+
+      elExprInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && !e.shiftKey) {
+          e.preventDefault();
+          handleCalculate();
+        }
+      });
+
+      // Przyciski szybkiego wstawiania znaków w miejscu kursora
+      document.querySelectorAll('.btn-sym[data-insert]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const ins = btn.getAttribute('data-insert');
+          const start = elExprInput.selectionStart ?? elExprInput.value.length;
+          const end = elExprInput.selectionEnd ?? elExprInput.value.length;
+          const val = elExprInput.value;
+          elExprInput.value = val.slice(0, start) + ins + val.slice(end);
+          elExprInput.focus();
+          elExprInput.selectionStart = elExprInput.selectionEnd = start + ins.length;
+          elExprInput.classList.remove('is-invalid');
+        });
+      });
+
+      elBtnClear.addEventListener('click', () => {
+        elExprInput.value = '';
+        elExprInput.focus();
+        showError('');
+      });
+
+      elBtnRandom.addEventListener('click', () => {
+        const cur = elExprInput.value.trim();
+        let pick = RANDOM_EXPRESSIONS[Math.floor(Math.random() * RANDOM_EXPRESSIONS.length)];
+        if (pick === cur) {
+          pick = RANDOM_EXPRESSIONS[(RANDOM_EXPRESSIONS.indexOf(pick) + 1) % RANDOM_EXPRESSIONS.length];
+        }
+        elExprInput.value = pick;
+        handleCalculate();
+      });
+
+      document.querySelectorAll('.btn-preset').forEach(btn => {
+        btn.addEventListener('click', () => {
+          elExprInput.value = btn.getAttribute('data-expr');
+          handleCalculate();
+        });
+      });
+
+      elStratInside.addEventListener('click', () => setStrategy('inside'));
+      elStratOpen.addEventListener('click', () => setStrategy('open'));
+
+      elOptAxis.addEventListener('change', () => {
+        state.showAxis = elOptAxis.checked;
+        renderAll();
+      });
+
+      elOptColors.addEventListener('change', () => {
+        state.useColors = elOptColors.checked;
+        handleCalculate();
+      });
+
+      elBtnStart.addEventListener('click', () => {
+        stopAutoPlay();
+        state.currentStep = 0;
+        renderAll();
+      });
+
+      elBtnPrev.addEventListener('click', () => {
+        stopAutoPlay();
+        if (state.currentStep > 0) {
+          state.currentStep--;
+          renderAll();
+        }
+      });
+
+      elBtnPlay.addEventListener('click', toggleAutoPlay);
+
+      elBtnNext.addEventListener('click', () => {
+        stopAutoPlay();
+        if (state.model && state.currentStep < state.model.steps.length - 1) {
+          state.currentStep++;
+          renderAll();
+        }
+      });
+
+      elBtnEnd.addEventListener('click', () => {
+        stopAutoPlay();
+        if (state.model) {
+          state.currentStep = state.model.steps.length - 1;
+          renderAll();
+        }
+      });
+
+      elSpeedSlider.addEventListener('input', () => {
+        state.speedLevel = Number(elSpeedSlider.value);
+        elSpeedLabel.textContent = SPEED_MAP[state.speedLevel].label;
+        if (state.isPlaying) {
+          stopAutoPlay();
+          toggleAutoPlay();
+        }
+      });
+
+      // Skróty klawiszowe (←, →, Spacja — zablokowane gdy fokus w polu tekstowym)
+      document.addEventListener('keydown', (e) => {
+        const tag = document.activeElement ? document.activeElement.tagName : '';
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+        if (e.key === 'ArrowRight') {
+          e.preventDefault();
+          elBtnNext.click();
+        } else if (e.key === 'ArrowLeft') {
+          e.preventDefault();
+          elBtnPrev.click();
+        } else if (e.code === 'Space') {
+          e.preventDefault();
+          toggleAutoPlay();
+        }
+      });
+
+      // Inicjalizacja aplikacji
+      window.addEventListener('load', () => {
+        elSpeedLabel.textContent = SPEED_MAP[state.speedLevel].label;
+        handleCalculate();
+      });
+    })();
+  </script>
+</body>
+</html>
